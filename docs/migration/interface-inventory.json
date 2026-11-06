@@ -1,0 +1,2114 @@
+{
+  "reference_commit": "3b676d632fdc6a967bc64c217f0ea370c58a9ce5",
+  "cli_commands": [
+    "a2a serve",
+    "a2a token",
+    "adopt",
+    "batch apply",
+    "batch plan",
+    "benchmark run",
+    "branch-cleanup apply",
+    "branch-cleanup plan",
+    "capabilities",
+    "ci diagnose",
+    "context export",
+    "context import",
+    "context inspect",
+    "discover",
+    "doctor",
+    "follow-up",
+    "gate",
+    "image",
+    "inbox",
+    "init",
+    "inspect",
+    "integration apply",
+    "integration inspect",
+    "integration plan",
+    "integration revert",
+    "issue draft",
+    "issue duplicate-check",
+    "issue inspect",
+    "issue list",
+    "issue promote",
+    "issue review",
+    "issue stage",
+    "knowledge inspect",
+    "knowledge list",
+    "knowledge promote",
+    "knowledge propose",
+    "knowledge reject",
+    "knowledge withdraw",
+    "list",
+    "logs",
+    "mcp config",
+    "mcp serve",
+    "merge",
+    "merge-attest",
+    "merge-decision",
+    "operation cancel",
+    "operation get",
+    "operation list",
+    "operation reconcile",
+    "operation start",
+    "operation wait",
+    "operation worker",
+    "overview refresh",
+    "overview show",
+    "plugin doctor",
+    "plugin export",
+    "plugin install-plan",
+    "plugin plan",
+    "portfolio dependency confirm",
+    "portfolio dependency list",
+    "portfolio dependency revoke",
+    "portfolio inspect",
+    "portfolio plan",
+    "prepare",
+    "project inspect",
+    "project link",
+    "project list",
+    "project unlink",
+    "queue apply",
+    "queue cancel",
+    "queue enqueue",
+    "queue inspect",
+    "queue retry",
+    "repair",
+    "repo add",
+    "run",
+    "skill-usage record",
+    "skill-usage report",
+    "state inspect-backup",
+    "state plan",
+    "state upgrade",
+    "storage gc",
+    "storage stats",
+    "submit",
+    "task checkpoint",
+    "task context",
+    "task current",
+    "task inspect",
+    "task resolve",
+    "task resolve-plan",
+    "task start",
+    "trace",
+    "understand evidence",
+    "understand guide",
+    "understand query",
+    "understand scan",
+    "usage collect",
+    "usage external-report",
+    "usage report",
+    "verification evidence",
+    "verification inspect",
+    "verification list",
+    "verification profiles",
+    "verification reconcile",
+    "verification reconcile-plan",
+    "verification request",
+    "version",
+    "web"
+  ],
+  "schemas": {
+    "context-pack": 3,
+    "checkpoint": 1,
+    "context-bundle": 3,
+    "state": 29,
+    "projects": 2
+  },
+  "mcp": {
+    "implemented": true,
+    "transports": [
+      "stdio"
+    ],
+    "scope": "one_explicit_workspace",
+    "tools": {
+      "operation": {
+        "input_schema": {
+          "type": "object",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "start_verification"
+                },
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "profile": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "expected_revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "expected_snapshot": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "idempotency_key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+                }
+              },
+              "required": [
+                "action",
+                "run_id",
+                "profile",
+                "expected_revision",
+                "expected_snapshot",
+                "idempotency_key"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "start_understanding"
+                },
+                "mode": {
+                  "enum": [
+                    "maintainer",
+                    "contributor"
+                  ]
+                },
+                "focus": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "idempotency_key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+                }
+              },
+              "required": [
+                "action",
+                "idempotency_key"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "get"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                }
+              },
+              "required": [
+                "action",
+                "operation_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "list"
+                },
+                "before": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "wait"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 30
+                }
+              },
+              "required": [
+                "action",
+                "operation_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "cancel"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "expected_revision": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "idempotency_key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+                }
+              },
+              "required": [
+                "action",
+                "operation_id",
+                "expected_revision",
+                "idempotency_key"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "reconcile"
+                },
+                "operation_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "expected_revision": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "idempotency_key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+                }
+              },
+              "required": [
+                "action",
+                "operation_id",
+                "expected_revision",
+                "idempotency_key"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "schema_version",
+                "public_write"
+              ],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                },
+                "schema_version": {
+                  "const": 1
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "state": {
+                  "enum": [
+                    "pending",
+                    "running",
+                    "completed",
+                    "failed",
+                    "cancelled"
+                  ]
+                },
+                "items": {
+                  "type": "array"
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true,
+              "oneOf": [
+                {
+                  "required": [
+                    "id",
+                    "state",
+                    "revision"
+                  ]
+                },
+                {
+                  "required": [
+                    "items",
+                    "next_before"
+                  ]
+                }
+              ]
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "project": {
+        "input_schema": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "project",
+                "binding_id",
+                "workspace",
+                "public_write"
+              ],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "context": {
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "budget": {
+              "type": "integer",
+              "minimum": 512,
+              "maximum": 64000
+            },
+            "live": {
+              "type": "boolean"
+            },
+            "scope_paths": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "maxLength": 512
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "run_id",
+                "revision",
+                "open_work",
+                "public_write"
+              ],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "input_schema": {
+          "type": "object",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "action": {
+                  "const": "list"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                }
+              },
+              "required": [
+                "run_id",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "action": {
+                  "const": "get"
+                },
+                "evidence_id": {
+                  "type": "string",
+                  "maxLength": 180
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16000
+                }
+              },
+              "required": [
+                "run_id",
+                "action",
+                "evidence_id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                },
+                "evidence": {
+                  "type": "array"
+                },
+                "evidence_id": {
+                  "type": "string"
+                },
+                "availability": {
+                  "enum": [
+                    "available",
+                    "unknown"
+                  ]
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true,
+              "anyOf": [
+                {
+                  "required": [
+                    "run_id",
+                    "evidence",
+                    "public_write"
+                  ]
+                },
+                {
+                  "required": [
+                    "evidence_id",
+                    "availability"
+                  ]
+                }
+              ]
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "understanding": {
+        "input_schema": {
+          "type": "object",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "enum": [
+                    "guide",
+                    "query"
+                  ]
+                },
+                "mode": {
+                  "enum": [
+                    "maintainer",
+                    "contributor"
+                  ]
+                },
+                "focus": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "evidence"
+                },
+                "evidence_id": {
+                  "type": "string",
+                  "pattern": "^code:[0-9a-f]{64}$"
+                },
+                "start_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 120
+                }
+              },
+              "required": [
+                "action",
+                "evidence_id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "status",
+                "public_write"
+              ],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "checkpoint": {
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "expected_revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "expected_snapshot": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "idempotency_key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "completed": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "remaining": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "blockers": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "tests_observed": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "risks": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "decisions": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "rationale": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "evidence": {
+                        "type": "array",
+                        "maxItems": 128,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      }
+                    },
+                    "required": [
+                      "statement"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "next_action": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "next_action"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "run_id",
+            "expected_revision",
+            "expected_snapshot",
+            "idempotency_key",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "run_id",
+                "revision",
+                "public_write"
+              ],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "verification": {
+        "input_schema": {
+          "type": "object",
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "action": {
+                  "const": "profiles"
+                }
+              },
+              "required": [
+                "run_id",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "action": {
+                  "const": "inspect"
+                },
+                "evidence_id": {
+                  "type": "string",
+                  "pattern": "^verification:[0-9a-f]{32}$"
+                },
+                "live": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "run_id",
+                "action",
+                "evidence_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "action": {
+                  "const": "request"
+                },
+                "profile": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+                },
+                "expected_revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "expected_snapshot": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "idempotency_key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+                }
+              },
+              "required": [
+                "run_id",
+                "action",
+                "profile",
+                "expected_revision",
+                "expected_snapshot",
+                "idempotency_key"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "output_schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "oneOf": [
+            {
+              "required": [
+                "run_id",
+                "public_write"
+              ],
+              "properties": {
+                "run_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "public_write": {
+                  "const": false
+                },
+                "project": {
+                  "type": "object"
+                },
+                "binding_id": {
+                  "type": "string"
+                },
+                "workspace": {
+                  "type": "object"
+                },
+                "open_work": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "not": {
+                "required": [
+                  "error"
+                ]
+              },
+              "additionalProperties": true
+            },
+            {
+              "required": [
+                "error",
+                "public_write"
+              ],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "retryable",
+                    "next_action",
+                    "cli_exit_code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    },
+                    "next_action": {
+                      "type": "string"
+                    },
+                    "cli_exit_code": {
+                      "const": 2
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "public_write": {
+                  "const": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    },
+    "durable_async_tasks": false,
+    "durable_operations": true,
+    "operation_worker": "explicit_cli",
+    "public_write_tools": false,
+    "client_health": "not_probed"
+  },
+  "a2a": {
+    "implemented": true,
+    "protocol_version": "1.0",
+    "binding": "HTTP+JSON",
+    "scope": "one_explicit_workspace",
+    "skills": [
+      "project-understanding"
+    ],
+    "streaming": false,
+    "push_notifications": false,
+    "client_health": "not_probed"
+  },
+  "http_operations": [
+    {
+      "path": "/api/v1/code",
+      "method": "GET",
+      "operation_id": "code",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "binding_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Binding Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "evidence_id",
+          "required": true,
+          "schema": {
+            "pattern": "^code:[0-9a-f]{64}$",
+            "title": "Evidence Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "start_line",
+          "required": false,
+          "schema": {
+            "default": "1",
+            "pattern": "^[1-9][0-9]{0,6}$",
+            "title": "Start Line",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/github/sync",
+      "method": "POST",
+      "operation_id": "syncGitHub",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/operations/cancel",
+      "method": "POST",
+      "operation_id": "cancelOperation",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/operations/retry",
+      "method": "POST",
+      "operation_id": "retryOperation",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/projects/apply",
+      "method": "POST",
+      "operation_id": "applyProject",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/projects/inspect",
+      "method": "POST",
+      "operation_id": "inspectProject",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/projects/plan",
+      "method": "POST",
+      "operation_id": "planProject",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/tasks/acknowledge",
+      "method": "POST",
+      "operation_id": "acknowledgeHandoff",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/tasks/handoff",
+      "method": "POST",
+      "operation_id": "exportHandoff",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/tasks/verify",
+      "method": "POST",
+      "operation_id": "verifyTask",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/commands/workspaces/scan",
+      "method": "POST",
+      "operation_id": "scanWorkspace",
+      "parameters": [
+        {
+          "in": "header",
+          "name": "Idempotency-Key",
+          "required": true,
+          "schema": {
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "title": "Idempotency-Key",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "202",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/github",
+      "method": "GET",
+      "operation_id": "github",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "default": "pulls",
+            "enum": [
+              "pulls",
+              "issues",
+              "activity"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "cursor",
+          "required": false,
+          "schema": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Cursor",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "number",
+          "required": false,
+          "schema": {
+            "default": 0,
+            "maximum": 999999999,
+            "minimum": 0,
+            "title": "Number",
+            "type": "integer"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/handoff",
+      "method": "GET",
+      "operation_id": "handoff",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "handoff_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Handoff Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/handoffs",
+      "method": "GET",
+      "operation_id": "handoffs",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Run Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/import",
+      "method": "GET",
+      "operation_id": "projectImport",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "import_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Import Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/operation",
+      "method": "GET",
+      "operation_id": "operation",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "operation_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Operation Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/operations",
+      "method": "GET",
+      "operation_id": "operations",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": false,
+          "schema": {
+            "default": "",
+            "pattern": "^(?:[0-9a-f]{32})?$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "before",
+          "required": false,
+          "schema": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Before",
+            "type": "integer"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/overview",
+      "method": "GET",
+      "operation_id": "overview",
+      "parameters": [],
+      "response_codes": [
+        "200"
+      ]
+    },
+    {
+      "path": "/api/v1/projects",
+      "method": "GET",
+      "operation_id": "projects",
+      "parameters": [],
+      "response_codes": [
+        "200"
+      ]
+    },
+    {
+      "path": "/api/v1/review",
+      "method": "GET",
+      "operation_id": "review",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Run Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/scan-plan",
+      "method": "GET",
+      "operation_id": "scanPlan",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "binding_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Binding Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "rebuild",
+          "required": false,
+          "schema": {
+            "default": false,
+            "title": "Rebuild",
+            "type": "boolean"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/session",
+      "method": "GET",
+      "operation_id": "session",
+      "parameters": [],
+      "response_codes": [
+        "200"
+      ]
+    },
+    {
+      "path": "/api/v1/settings",
+      "method": "GET",
+      "operation_id": "settings",
+      "parameters": [],
+      "response_codes": [
+        "200"
+      ]
+    },
+    {
+      "path": "/api/v1/task",
+      "method": "GET",
+      "operation_id": "task",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Run Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/task-preview",
+      "method": "GET",
+      "operation_id": "taskPreview",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "run_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "budget",
+          "required": false,
+          "schema": {
+            "default": 24000,
+            "maximum": 100000,
+            "minimum": 512,
+            "title": "Budget",
+            "type": "integer"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/tasks",
+      "method": "GET",
+      "operation_id": "tasks",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    },
+    {
+      "path": "/api/v1/workspace",
+      "method": "GET",
+      "operation_id": "workspace",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "project_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "binding_id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Binding Id",
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "focus",
+          "required": false,
+          "schema": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Focus",
+            "type": "string"
+          }
+        }
+      ],
+      "response_codes": [
+        "200",
+        "422"
+      ]
+    }
+  ],
+  "frontend_routes": [
+    "/",
+    "/projects",
+    "/imports",
+    "/imports/:importId",
+    "/projects/:projectId",
+    "/projects/:projectId/workspaces/:workspaceId",
+    "/projects/:projectId/tasks",
+    "/projects/:projectId/tasks/:runId",
+    "/projects/:projectId/tasks/:runId/review",
+    "/projects/:projectId/github",
+    "/operations",
+    "/operations/:operationId",
+    "/tasks",
+    "/review",
+    "/settings",
+    "*"
+  ],
+  "status": "baseline_observed; target parity pending"
+}

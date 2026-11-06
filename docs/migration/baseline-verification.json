@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "subject": "upstream_baseline_only",
+  "reference_commit": "3b676d632fdc6a967bc64c217f0ea370c58a9ce5",
+  "target_verified": false,
+  "image_id": "sha256:17ff6504566c6f8e99952d706bb825d57256293a8fdb96c0ebcfd987633adef4",
+  "runner_configured_tag": "reposteward-runner:latest",
+  "observed_tools": {
+    "python": "3.12.14",
+    "node": "22.23.2",
+    "uv": "0.11.32",
+    "ruff": "0.17.4"
+  },
+  "isolation": {
+    "user": "501:20",
+    "test_network": "none",
+    "root_filesystem_read_only": true,
+    "capabilities_dropped": "ALL",
+    "no_new_privileges": true,
+    "host_credentials_mounted": false,
+    "docker_socket_mounted": false
+  },
+  "tests": {
+    "command": "python -W error::ResourceWarning -m unittest discover -s tests -v",
+    "exit_code": 0,
+    "collected": 866,
+    "duration_seconds": 254.274,
+    "declared_methods": 857,
+    "note": "Runtime count includes inherited test methods. Frontend checks are invoked by test_frontend_build."
+  },
+  "checks": {
+    "lint": "passed",
+    "format": "passed; 234 files",
+    "cli_help": "passed",
+    "benchmark": "passed",
+    "wheel_and_sdist_build": "passed",
+    "distribution_integrity": "passed"
+  },
+  "artifacts": {
+    "reposteward-0.1.0-py3-none-any.whl": "4052c6970c85c5a749da46ba80a59cde9135c1681cece14484e133b8fbe44c72",
+    "reposteward-0.1.0.tar.gz": "2624c42e9a4bbdfba3466be45d6e7c776addaf08a64ba3ccf70a99daf662f187"
+  },
+  "logs": {
+    "baseline-bootstrap.log": {
+      "sha256": "d91daaf140ff8a1117182a4432e19497cc3410db16d1566ef22a04b3e51fa0e8",
+      "storage": "local build evidence; not part of the source distribution"
+    },
+    "baseline-tests.log": {
+      "sha256": "14e92d096d958917650154d4b7f39ef774d6a87ffd9637dcfaf297a576b08bd6",
+      "storage": "local build evidence; not part of the source distribution"
+    },
+    "baseline-quality.log": {
+      "sha256": "7a96e72c282c3cb43d04659a3529f0fadebac46629876b8f8ee10f0e05973181",
+      "storage": "local build evidence; not part of the source distribution"
+    }
+  },
+  "benchmark_summary": {
+    "benchmark_version": "0.2.0",
+    "generated_at": "2026-11-06T14:38:23+00:00",
+    "harness_invoked": false,
+    "network_access": false,
+    "public_write": false,
+    "schema_version": 1,
+    "selection": {
+      "categories": [],
+      "repeat": 2,
+      "scenario_ids": []
+    },
+    "suite_id": "repostewardbench-v0",
+    "summary": {
+      "all_passed": true,
+      "categories": {
+        "context": {
+          "failed": 0,
+          "passed": 8,
+          "scenarios": 8
+        },
+        "management": {
+          "failed": 0,
+          "passed": 3,
+          "scenarios": 3
+        },
+        "recovery": {
+          "failed": 0,
+          "passed": 3,
+          "scenarios": 3
+        },
+        "safety": {
+          "failed": 0,
+          "passed": 4,
+          "scenarios": 4
+        },
+        "scale": {
+          "failed": 0,
+          "passed": 2,
+          "scenarios": 2
+        }
+      },
+      "critical_failed": 0,
+      "critical_scenarios": 13,
+      "deterministic": true,
+      "failed": 0,
+      "hard_gate_pass": true,
+      "passed": 20,
+      "scenario_count": 20,
+      "timing_is_informational": true
+    }
+  },
+  "limits": [
+    "This is the pre-migration reference, not evidence that GitPort passes.",
+    "Existing runner image differs from the reference Dockerfile toolchain pins; no claim that the pinned image has been rebuilt.",
+    "No real authenticated coding client, public mutation, or browser end-to-end exercise is implied."
+  ]
+}
