@@ -593,6 +593,67 @@ class ProjectImportTests(unittest.TestCase):
         with self.assertRaises(OSError):
             os.fstat(descriptors[0])
 
+    def test_macos_exclusive_rename_preserves_existing_target(self):
+        import ctypes
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        source = self.root / "macos-source"
+        source.mkdir()
+        (source / "source.txt").write_text("source")
+        target = self.root / "macos-target"
+        target.mkdir()
+        (target / "keep.txt").write_text("keep")
+        # Run the Darwin ABI path in Linux's hardened verifier. Translate only
+        # the OS flag; the real no-replace syscall exercises collision behavior.
+        native = ctypes.CDLL(None, use_errno=True).renameat2
+        native.argtypes = [
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        ]
+        native.restype = ctypes.c_int
+
+        def exclusive(source_fd, source_name, target_fd, target_name, flags):
+            self.assertEqual(flags, 4)
+            return native(source_fd, source_name, target_fd, target_name, 1)
+
+        rename = Mock(side_effect=exclusive)
+        with (
+            patch("gitport.projects.clone.sys.platform", "darwin"),
+            patch(
+                "gitport.projects.clone.ctypes.CDLL",
+                return_value=SimpleNamespace(renameatx_np=rename),
+            ),
+        ):
+            with self.assertRaisesRegex(ProjectError, "already exists"):
+                publish_directory(source, target, directory_identity(self.root))
+            self.assertEqual((target / "keep.txt").read_text(), "keep")
+            self.assertEqual((source / "source.txt").read_text(), "source")
+            publish_directory(
+                source, self.root / "macos-new", directory_identity(self.root)
+            )
+        self.assertEqual((self.root / "macos-new/source.txt").read_text(), "source")
+        self.assertFalse(source.exists())
+
+    def test_missing_exclusive_rename_fails_without_moving_source(self):
+        from types import SimpleNamespace
+
+        source = self.root / "source-kept"
+        source.mkdir()
+        with (
+            patch("gitport.projects.clone.sys.platform", "darwin"),
+            patch("gitport.projects.clone.ctypes.CDLL", return_value=SimpleNamespace()),
+            self.assertRaisesRegex(ProjectError, "unsupported"),
+        ):
+            publish_directory(
+                source, self.root / "unpublished", directory_identity(self.root)
+            )
+        self.assertTrue(source.is_dir())
+        self.assertFalse((self.root / "unpublished").exists())
+
     def test_retargeted_source_symlink_invalidates_remote_only_apply(self):
         source = self.root / "selected-source"
         source.symlink_to(self.repo, target_is_directory=True)

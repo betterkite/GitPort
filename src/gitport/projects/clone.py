@@ -23,11 +23,15 @@ def directory_identity(path: Path) -> dict:
 
 
 def publish_directory(source: Path, target: Path, expected_parent: dict) -> None:
-    """Linux renameat2(RENAME_NOREPLACE); never fall back to replacing rename."""
-    if sys.platform != "linux":
+    """Publish atomically without replacement on Linux and macOS."""
+    if sys.platform == "linux":
+        function, flags = "renameat2", 1  # RENAME_NOREPLACE
+    elif sys.platform == "darwin":
+        function, flags = "renameatx_np", 0x00000004  # RENAME_EXCL
+    else:
         raise ProjectError("atomic clone publication is unsupported on this platform")
     try:
-        rename = ctypes.CDLL(None, use_errno=True).renameat2
+        rename = getattr(ctypes.CDLL(None, use_errno=True), function)
     except AttributeError as exc:
         raise ProjectError("atomic clone publication is unsupported") from exc
     rename.argtypes = [
@@ -51,7 +55,11 @@ def publish_directory(source: Path, target: Path, expected_parent: dict) -> None
         } != expected_parent or directory_identity(target.parent) != expected_parent:
             raise ProjectError("clone parent changed; create a new plan")
         if rename(
-            source_parent, os.fsencode(source.name), parent, os.fsencode(target.name), 1
+            source_parent,
+            os.fsencode(source.name),
+            parent,
+            os.fsencode(target.name),
+            flags,
         ):
             code = ctypes.get_errno()
             if code == errno.EEXIST:

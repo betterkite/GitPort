@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from threading import BoundedSemaphore
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
@@ -71,7 +71,7 @@ LEGACY = {
 }
 UI_ROUTE = re.compile(
     r"/(?:imports(?:/[0-9a-f]{32})?|projects(?:/[0-9a-f]{32}(?:/(?:workspaces/[0-9a-f]{32}|"
-    r"github|tasks(?:/[0-9a-f]{32}(?:/review)?)?))?)?|operations(?:/[0-9a-f]{32})?|settings|tasks|review)?"
+    r"github|review|tasks(?:/[0-9a-f]{32}(?:/review)?)?))?)?|operations(?:/[0-9a-f]{32})?|github|settings|tasks|review|usage|integrations)?"
 )
 
 
@@ -378,6 +378,59 @@ def create_app(
         return read("overview")
 
     @app.get(
+        "/api/v1/usage", response_model=dto.Response[dto.Usage], operation_id="usage"
+    )
+    def usage(
+        project_id: ID,
+        issue_number: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+        pull_number: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
+        run_stage: Literal["", "prepare", "repair", "adopt"] = "",
+        harness: Annotated[str, Query(max_length=100)] = "",
+        model: Annotated[str, Query(max_length=200)] = "",
+        since: Annotated[str, Query(max_length=10)] = "",
+        until: Annotated[str, Query(max_length=10)] = "",
+        group_by: Literal[
+            "none", "work-item", "issue", "pull-request", "stage", "harness", "model"
+        ] = "pull-request",
+    ):
+        return read(
+            "usage",
+            project_id=project_id,
+            issue_number=issue_number,
+            pull_number=pull_number,
+            run_stage=run_stage,
+            harness=harness,
+            model=model,
+            since=since,
+            until=until,
+            group_by=group_by,
+        )
+
+    @app.get(
+        "/api/v1/external-usage",
+        response_model=dto.Response[dto.ExternalUsage],
+        operation_id="external_usage",
+    )
+    def external_usage(
+        project_id: ID, issue_number: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0
+    ):
+        return read("external_usage", project_id=project_id, issue_number=issue_number)
+
+    @app.get(
+        "/api/v1/integrations",
+        response_model=dto.Response[dto.Integrations],
+        operation_id="integrations",
+    )
+    def integrations(
+        project_id: ID,
+        binding_id: ID,
+        client: Literal["codex", "claude-code", "copilot-vscode"] = "codex",
+    ):
+        return read(
+            "integrations", project_id=project_id, binding_id=binding_id, client=client
+        )
+
+    @app.get(
         "/api/v1/workspace",
         response_model=dto.Response[dto.Workspace],
         operation_id="workspace",
@@ -481,6 +534,19 @@ def create_app(
                     "/api/v1/handoffs": ("project_id", "run_id"),
                     "/api/v1/handoff": ("project_id", "run_id", "handoff_id"),
                     "/api/v1/scan-plan": ("project_id", "binding_id", "rebuild"),
+                    "/api/v1/usage": (
+                        "project_id",
+                        "issue_number",
+                        "pull_number",
+                        "run_stage",
+                        "harness",
+                        "model",
+                        "since",
+                        "until",
+                        "group_by",
+                    ),
+                    "/api/v1/external-usage": ("project_id", "issue_number"),
+                    "/api/v1/integrations": ("project_id", "binding_id", "client"),
                 }.get(path, ())
             )
             pairs = list(request.query_params.multi_items())

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useRead } from "../api/client";
+import { Icon } from "../icons";
 import {
   Badge,
   Command,
@@ -16,25 +17,38 @@ export function OverviewPage() {
   const result = query.data;
   return (
     <>
-      <header className="page-heading">
-        <h1>维护总览</h1>
-        <p>查看需要关注的事项，再进入项目继续处理。</p>
+      <header className="page-heading heading-with-action">
+        <div>
+          <span className="eyebrow">WORKSPACE / 总览</span>
+          <h1>工作总览</h1>
+          <p>掌握项目进展，从这里继续下一步。</p>
+        </div>
+        <Link className="button primary" to="/imports">
+          <Icon name="plus" size={16} />
+          导入项目
+        </Link>
       </header>
       <ReadState query={query} />
       {result && (
         <>
           <div className="stats">
             <div>
+              <span className="metric-label">项目空间</span>
+              <Icon className="metric-icon" name="projects" />
               <strong>{result.projects.length}</strong>
               <span>当前范围内项目</span>
             </div>
             <div>
+              <span className="metric-label">需要关注</span>
+              <Icon className="metric-icon" name="tasks" />
               <strong>
                 {result.projects.reduce((n, p) => n + p.items.length, 0)}
               </strong>
               <span>本页关注项</span>
             </div>
             <div>
+              <span className="metric-label">数据覆盖</span>
+              <Icon className="metric-icon" name="shield" />
               <strong>{result.complete ? "范围内完整" : "部分数据"}</strong>
               <span>覆盖不代表已实时同步</span>
             </div>

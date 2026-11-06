@@ -21,7 +21,6 @@ import {
   when,
 } from "../components";
 
-
 function sourceName(raw: unknown): string {
   const name = str(raw);
   if (name.startsWith("pull:")) return "PR #" + name.slice(5);
@@ -206,6 +205,7 @@ export function GitHubPage() {
     <>
       <header className="page-heading">
         <Link to={`/projects/${projectId}`}>返回项目</Link>
+        <span className="eyebrow">GITHUB / 维护</span>
         <h1>GitHub 维护</h1>
         <p>{data?.repository || "项目线上状态"}</p>
       </header>
@@ -359,7 +359,13 @@ function OperationDetail({ id }: { id: string }) {
             <span>
               尝试 {data.attempt_count} / {data.max_attempts}
             </span>
-            {data.run_id ? <Link to={`/projects/${data.project_id}/tasks/${data.run_id}/review`}>查看任务验证依据</Link> : data.import_id ? (
+            {data.run_id ? (
+              <Link
+                to={`/projects/${data.project_id}/tasks/${data.run_id}/review`}
+              >
+                查看任务验证依据
+              </Link>
+            ) : data.import_id ? (
               <Link to={`/imports/${data.import_id}`}>查看导入与恢复</Link>
             ) : (
               <Link
@@ -374,8 +380,14 @@ function OperationDetail({ id }: { id: string }) {
           <p>
             登记于 {when(data.created_at)} · 更新于 {when(data.updated_at)}
           </p>
-          {data.action.startsWith("assistance.") && <Notice>此操作完成仅表示报告或验证结束，开发任务的交付状态仍需单独核对。</Notice>}
-          {data.cancel_requested && data.state === "running" && <Notice>已请求取消，正在等待执行器确认停止。</Notice>}
+          {data.action.startsWith("assistance.") && (
+            <Notice>
+              此操作完成仅表示报告或验证结束，开发任务的交付状态仍需单独核对。
+            </Notice>
+          )}
+          {data.cancel_requested && data.state === "running" && (
+            <Notice>已请求取消，正在等待执行器确认停止。</Notice>
+          )}
           {data.last_error_code && (
             <Notice>
               操作结果：{errorText(data.last_error_code)}
@@ -427,7 +439,9 @@ function OperationDetail({ id }: { id: string }) {
                       查看已登记项目
                     </Link>
                   )}
-                  {stage.stage === "result" && <Detail title="结果与来源依据" value={result} />}
+                  {stage.stage === "result" && (
+                    <Detail title="结果与来源依据" value={result} />
+                  )}
                   {stage.stage === "summary" &&
                     data.action === "workspace.scan" && (
                       <span>
@@ -450,7 +464,12 @@ function OperationDetail({ id }: { id: string }) {
               );
             })}
           </ol>
-          {!!data.stages_omitted && <Notice>仅展示最近结果；另有 {data.stages_omitted} 条历史结果保留在本地审计中。</Notice>}
+          {!!data.stages_omitted && (
+            <Notice>
+              仅展示最近结果；另有 {data.stages_omitted}{" "}
+              条历史结果保留在本地审计中。
+            </Notice>
+          )}
           {!data.stages.length && <p>操作已持久保存，等待工作进程执行。</p>}
           <details>
             <summary>排队、领取与恢复历史</summary>
@@ -482,8 +501,11 @@ export function OperationsPage() {
   return (
     <>
       <header className="page-heading">
-        <h1>本地操作</h1>
-        <p>显式发起的同步、导入、扫描、验证与报告记录，刷新页面后可以继续查看。</p>
+        <span className="eyebrow">OPERATIONS / 队列</span>
+        <h1>操作队列</h1>
+        <p>
+          显式发起的同步、导入、扫描、验证与报告记录，刷新页面后可以继续查看。
+        </p>
       </header>
       <ReadState query={query} />
       <div className="github-items">
@@ -497,22 +519,49 @@ export function OperationsPage() {
           </article>
         ))}
       </div>
-      {!!query.data?.native_items?.length && <section className="panel">
-        <h2>原生维护队列（历史记录）</h2>
-        <p>来源为本地原生队列；旧记录不含账号身份，仅供追溯。执行与恢复继续使用既有 CLI 审阅流程。</p>
-        {query.data.native_items.map(item => <article className="card" key={item.id}>
-          <strong>{item.repository} · {item.action}</strong> <Badge value={item.state} />
-          <p>Issue #{item.issue_number} · PR #{item.pull_number || "—"} · {when(item.updated_at)}</p>
-          {item.run_id && <Link to={`/projects/${item.project_id}/tasks/${item.run_id}/review`}>查看任务依据</Link>}
-          <Command value={item.trace_command} />
-        </article>)}
-        {!!query.data.native_next_before && <button onClick={() => setBefore(String(query.data?.native_next_before))}>更早原生记录</button>}
-      </section>}
-      {query.data && !query.data.items.length && !query.data.native_items?.length && (
-        <Empty title="还没有本地操作">
-          打开项目的 GitHub 维护页，即可显式同步。
-        </Empty>
+      {!!query.data?.native_items?.length && (
+        <section className="panel">
+          <h2>原生维护队列（历史记录）</h2>
+          <p>
+            来源为本地原生队列；旧记录不含账号身份，仅供追溯。执行与恢复继续使用既有
+            CLI 审阅流程。
+          </p>
+          {query.data.native_items.map((item) => (
+            <article className="card" key={item.id}>
+              <strong>
+                {item.repository} · {item.action}
+              </strong>{" "}
+              <Badge value={item.state} />
+              <p>
+                Issue #{item.issue_number} · PR #{item.pull_number || "—"} ·{" "}
+                {when(item.updated_at)}
+              </p>
+              {item.run_id && (
+                <Link
+                  to={`/projects/${item.project_id}/tasks/${item.run_id}/review`}
+                >
+                  查看任务依据
+                </Link>
+              )}
+              <Command value={item.trace_command} />
+            </article>
+          ))}
+          {!!query.data.native_next_before && (
+            <button
+              onClick={() => setBefore(String(query.data?.native_next_before))}
+            >
+              更早原生记录
+            </button>
+          )}
+        </section>
       )}
+      {query.data &&
+        !query.data.items.length &&
+        !query.data.native_items?.length && (
+          <Empty title="还没有本地操作">
+            打开项目的 GitHub 维护页，即可显式同步。
+          </Empty>
+        )}
       <div className="row">
         {before !== "0" && (
           <button onClick={() => setBefore("0")}>最新记录</button>

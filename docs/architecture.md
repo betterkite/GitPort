@@ -35,6 +35,12 @@ Harness 仍然可以保留自己的原生 session，作为命中缓存或继续�
 CLI、MCP、HTTP、A2A 的交付范围、持久文档版本与验证入口见
 [协议与兼容性索引](protocol-map.zh-CN.md)。
 
+React 工作台通过类型化 HTTP 接口读取相同领域服务。用量页与 CLI 共用
+`telemetry.usage.read_usage_report` 的筛选、聚合和价格规则；集成页在注册的工作区内
+复用 `client_config` 与 `AgentIntegration.inspect`，不写客户端设置。
+页面动作继续使用已有的持久操作队列，新增只读视图不构造 Pipeline 或新增任务状态机。
+桌面和窄屏界面、真实本地 HTTP 闭环及发行验证见 [v0.1 验收报告](migration/ACCEPTANCE.md)。
+
 ```text
 GitHub facts + repository policy
               │

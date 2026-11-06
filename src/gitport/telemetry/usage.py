@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gitport.core.config import UsagePrice
 from gitport.core.models import AgentMetrics
+
+if TYPE_CHECKING:
+    from gitport.storage.store import Store
 
 USAGE_SCHEMA_VERSION = 1
 METRIC_FIELDS = (
@@ -28,6 +32,84 @@ GROUP_FIELDS = {
     "harness": "harness",
     "model": "model",
 }
+
+
+def usage_boundary(value: str, *, end: bool) -> str:
+    if not value:
+        return ""
+    try:
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() != value:
+            raise ValueError
+        if end:
+            parsed += timedelta(days=1)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError(
+            "usage dates must use YYYY-MM-DD within the supported range"
+        ) from exc
+    return datetime.combine(parsed, datetime.min.time(), tzinfo=UTC).isoformat()
+
+
+def read_usage_report(
+    store: Store | None,
+    repository: str,
+    *,
+    prices: tuple[UsagePrice, ...],
+    issue_number: int = 0,
+    pull_number: int = 0,
+    run_stage: str = "",
+    harness: str = "",
+    model: str = "",
+    since: str = "",
+    until: str = "",
+    group_by: str = "pull-request",
+    include_runs: bool = False,
+) -> dict[str, Any]:
+    """Shared CLI/HTTP aggregation over a caller-authorized repository."""
+    if issue_number < 0 or pull_number < 0:
+        raise ValueError("usage issue and pull filters must not be negative")
+    if run_stage and run_stage not in {"prepare", "repair", "adopt"}:
+        raise ValueError("usage stage must be prepare, repair, or adopt")
+    since_boundary = usage_boundary(since, end=False)
+    until_boundary = usage_boundary(until, end=True)
+    if since_boundary and until_boundary and since_boundary >= until_boundary:
+        raise ValueError("usage since date must not be after until date")
+    rows = (
+        store.harness_usage_rows(
+            repository,
+            issue_number=issue_number,
+            pull_number=pull_number,
+            run_stage=run_stage,
+            harness=harness,
+            model=model,
+            since=since_boundary,
+            until=until_boundary,
+        )
+        if store is not None
+        else []
+    )
+    return {
+        **build_usage_report(
+            rows,
+            prices=prices,
+            filters={
+                "repository": repository.casefold(),
+                "issue_number": issue_number or None,
+                "pull_number": pull_number or None,
+                "run_stage": run_stage or None,
+                "harness": harness or None,
+                "model": model or None,
+                "since": since or None,
+                "until": until or None,
+            },
+            group_by=group_by,
+            include_runs=include_runs,
+            merge_outcomes=store.latest_merge_outcomes(repository)
+            if store is not None
+            else {},
+        ),
+        "public_write": False,
+    }
 
 
 def compact_usage_metrics(metrics: AgentMetrics) -> dict[str, Any]:

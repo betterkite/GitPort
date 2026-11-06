@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "../icons";
 import { ScanPanel } from "./scan";
 import {
   Link,
@@ -48,90 +49,117 @@ export function ProjectPicker({
 
 export function ProjectsPage() {
   const query = useRead("projects");
-  const [search, setSearch] = useState("");
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") || "";
+  const purpose = params.get("purpose") || "";
+  const filtered =
+    query.data?.projects.filter(
+      (project) =>
+        `${project.name} ${project.repository}`
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()) &&
+        (!purpose || project.purpose === purpose),
+    ) || [];
+  const update = (name: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next, { replace: true });
+  };
   return (
     <>
-      <header className="page-heading">
-        <h1>项目</h1>
-        <p>已登记的仓库与本地工作区。</p>
-        <Link className="button" to="/imports">
+      <header className="page-heading heading-with-action">
+        <div>
+          <span className="eyebrow">PROJECTS / 项目</span>
+          <h1>项目空间</h1>
+          <p>你的仓库、工作区与项目知识，集中在这里。</p>
+        </div>
+        <Link className="button primary" to="/imports">
+          <Icon name="plus" size={16} />
           导入项目
         </Link>
       </header>
       <ReadState query={query} />
-      <input
-        type="search"
-        aria-label="查找项目"
-        placeholder="查找项目或仓库…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-      <div className="table-wrap">
-        <table className="projects-table">
-          <thead>
-            <tr>
-              <th>项目</th>
-              <th>用途</th>
-              <th>工作区</th>
-              <th>下一步</th>
-            </tr>
-          </thead>
-          <tbody>
-            {query.data?.projects
-              .filter((p) =>
-                `${p.name} ${p.repository}`
-                  .toLowerCase()
-                  .includes(search.toLowerCase()),
-              )
-              .map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <Link to={`/projects/${p.id}`}>{p.name}</Link>
-                    <small>{p.repository}</small>
-                  </td>
-                  <td>
-                    <Badge
-                      value={
-                        (
-                          {
-                            maintain: "长期维护",
-                            contribute: "参与贡献",
-                            watch: "关注学习",
-                          } as Record<string, string>
-                        )[p.purpose] || "未指定"
-                      }
-                    />
-                    <small>
-                      执行策略：
-                      {(
-                        {
-                          unconfigured: "未配置",
-                          maintainer: "维护者",
-                          contributor: "贡献者",
-                        } as Record<string, string>
-                      )[p.policy.mode] || p.policy.mode}
-                    </small>
-                  </td>
-                  <td>
-                    {p.workspace_count} 个
-                    {p.missing_workspaces > 0 && (
-                      <small>{p.missing_workspaces} 个路径不可用</small>
-                    )}
-                  </td>
-                  <td>
-                    <Link to={`/projects/${p.id}`}>代码导览</Link> ·{" "}
-                    <Link to={`/projects/${p.id}/tasks`}>开发任务</Link> ·{" "}
-                    <Link to={`/projects/${p.id}/github`}>GitHub 维护</Link>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+      <div className="toolbar">
+        <input
+          type="search"
+          aria-label="查找项目"
+          placeholder="查找项目名称或仓库…"
+          value={search}
+          onChange={(event) => update("q", event.target.value)}
+        />
+        <select
+          aria-label="按项目用途筛选"
+          value={purpose}
+          onChange={(event) => update("purpose", event.target.value)}
+        >
+          <option value="">全部用途</option>
+          <option value="maintain">长期维护</option>
+          <option value="contribute">参与贡献</option>
+          <option value="watch">关注学习</option>
+        </select>
+        {query.data && (
+          <span className="filter-count">{filtered.length} 个项目</span>
+        )}
+      </div>
+      <div className="project-grid">
+        {filtered.map((project) => (
+          <article className="project-card" key={project.id}>
+            <div className="section-heading">
+              <span className="project-emblem">
+                <Icon name="projects" size={23} />
+              </span>
+              <Badge
+                value={
+                  (
+                    {
+                      maintain: "长期维护",
+                      contribute: "参与贡献",
+                      watch: "关注学习",
+                    } as Record<string, string>
+                  )[project.purpose] || "未指定"
+                }
+              />
+            </div>
+            <h2>
+              <Link to={`/projects/${project.id}`}>{project.name}</Link>
+            </h2>
+            <p>{project.repository}</p>
+            <div className="project-meta">
+              <span>
+                <Icon name="branch" size={14} /> {project.workspace_count}{" "}
+                个工作区
+              </span>
+              <Badge value={project.policy.mode} />
+            </div>
+            {project.missing_workspaces > 0 && (
+              <small>{project.missing_workspaces} 个工作区路径不可用</small>
+            )}
+            <div className="project-actions">
+              <Link to={`/projects/${project.id}`}>代码导览</Link>
+              <Link to={`/projects/${project.id}/tasks`}>开发任务</Link>
+              <Link to={`/projects/${project.id}/github`}>GitHub 维护</Link>
+            </div>
+          </article>
+        ))}
       </div>
       {query.data && !query.data.projects.length && (
         <Empty title="从一个项目开始">
-          <Link to="/imports">贴 GitHub 链接或输入本地目录开始导入。</Link>
+          将本地仓库关联到 GitPort，或从 GitHub 导入。
+          <div>
+            <Link className="button primary" to="/imports">
+              导入第一个项目 <Icon name="arrow" size={16} />
+            </Link>
+          </div>
           <Command value="gitport project link /absolute/path/to/project" />
+        </Empty>
+      )}
+      {query.data && query.data.projects.length > 0 && !filtered.length && (
+        <Empty title="没有匹配的项目">
+          试试其他名称，或清除筛选条件。
+          <div>
+            <button onClick={() => setParams({})}>清除筛选</button>
+          </div>
         </Empty>
       )}
       {!!query.data?.omitted && (

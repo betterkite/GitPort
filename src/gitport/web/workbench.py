@@ -7,12 +7,17 @@ import shlex
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from gitport.core.capabilities import capabilities
 from gitport.core.config import AppConfig
 from gitport.core.runtime import local_diagnostics
+from gitport.integrations.clients import AgentIntegration
+from gitport.integrations.mcp_config import client_config
 from gitport.projects.registry import ProjectError, ProjectRegistry
 from gitport.projects.understanding import Understanding
 from gitport.storage.store import Store
 from gitport.tasks.external import ExternalTasks, TaskConflict
+from gitport.tasks.usage import ExternalUsage
+from gitport.telemetry.usage import read_usage_report
 from gitport.verification.external import ExternalVerification
 from gitport.web.overview import ProjectOverview
 from gitport.workflows.lifecycle import build_lifecycle_trace
@@ -114,6 +119,76 @@ class Workbench:
 
     def overview(self) -> dict:
         return ProjectOverview(self.config).show(project_limit=20, item_limit=15)
+
+    def usage(self, project_id: str, **filters) -> dict:
+        project = self._project(project_id, tasks=True)
+        exists = (self.config.state_dir / "gitport.sqlite3").exists()
+        report = read_usage_report(
+            self._store() if exists else None,
+            project["repository"],
+            prices=self.config.observability.prices,
+            **filters,
+        )
+        groups = report["groups"]
+        return {
+            **report,
+            "groups": groups[:100],
+            "omitted_groups": max(0, len(groups) - 100),
+            "status": "available" if exists else "missing",
+        }
+
+    def external_usage(self, project_id: str, issue_number: int = 0) -> dict:
+        project = self._project(project_id, tasks=True)
+        return ExternalUsage(self.config).report(
+            project["repository"],
+            issue=issue_number,
+            group_by="none",
+            max_turns=10_000,
+        )
+
+    def integrations(
+        self, project_id: str, binding_id: str, client: str = "codex"
+    ) -> dict:
+        self._project(project_id, tasks=True)
+        linked = self._binding(project_id, binding_id)
+        root = Path(linked["binding"]["root"])
+        available = capabilities([])
+        preview = client_config(self.config, root, client=client)
+        instructions = AgentIntegration(self.config.state_dir).inspect(root)
+        if self._binding(project_id, binding_id)["binding"] != linked["binding"]:
+            raise TaskConflict("workspace binding changed during the read")
+        return {
+            "project_id": project_id,
+            "binding_id": binding_id,
+            "workspace": str(root),
+            "client": client,
+            "mcp": {
+                **preview,
+                "dependency_available": available["mcp"]["dependency_available"],
+                "tools": sorted(available["mcp"]["tools"]),
+            },
+            "instructions": instructions,
+            "a2a": available["a2a"],
+            "commands": {
+                "mcp": self._command("mcp", "config", str(root), "--client", client),
+                "inspect": self._command("integration", "inspect", str(root)),
+                "plan": self._command(
+                    "integration", "plan", str(root), "--client", client
+                ),
+                "plugin_plan": self._command(
+                    "plugin",
+                    "plan",
+                    str(root),
+                    "--output",
+                    str(self.config.state_dir / "plugin-exports" / binding_id),
+                ),
+                "capabilities": self._command("capabilities"),
+                "a2a_help": self._command("a2a", "serve", "--help"),
+            },
+            "command_shell": "POSIX",
+            "writes_files": False,
+            "public_write": False,
+        }
 
     def workspace(self, project_id: str, binding_id: str, focus: str = "") -> dict:
         linked = self._binding(project_id, binding_id)

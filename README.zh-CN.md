@@ -4,7 +4,7 @@
 
 GitPort 是基于 [RepoSteward](https://github.com/tiammomo/RepoSteward)
 提交 `3b676d632fdc6a967bc64c217f0ea370c58a9ce5` 派生的独立项目，保留原 MIT 许可与版权。
-当前正在交付 v0.1.0，迁移和验证状态见[功能对照表](docs/migration/FEATURE_PARITY.md)，
+v0.1.0 的范围和验证状态见[功能对照表](docs/migration/FEATURE_PARITY.md)与[验收报告](docs/migration/ACCEPTANCE.md)，
 旧配置与协议说明见[兼容策略](docs/migration/COMPATIBILITY.md)。
 
 [English](README.md) · **简体中文**
@@ -29,13 +29,17 @@ Copilot 编码；GitPort 在会话之外保存项目事实、决定、验证证�
 
 项目从本机运行。CLI、MCP、Codex 插件与本地工作台共用底层服务和状态。
 
+![GitPort 工作总览](docs/screenshots/overview-desktop.png)
+
+截图使用临时回归工作区，完整页面及证据范围见[截图说明](docs/screenshots/README.md)。
+
 ## 快速开始
 
 从源码构建需要 **Python 3.12+、uv、Git、Node 22.12+ 和 npm**，然后可对已有本地仓库体验代码导览，
 无需先配置 GitHub 身份、Docker 或 Agent。
 
 ```bash
-git clone https://github.com/betterkite/GitPort.git
+git clone ssh://git@github.com/betterkite/GitPort.git
 cd GitPort
 uv sync --locked --python 3.12
 
@@ -202,6 +206,7 @@ gitport web
 - **线上事实显式刷新**：`overview refresh` 读取 GitHub 并保存带时间和错误状态的缓存；`overview show` 与网页查询读取本地事实；网页同步按钮显式创建持久本地操作，区分开放、已合并和已关闭 PR，并保留来源时间。
 
 FastAPI/React 工作台提供跨项目待办、项目导览和显式 GitHub 同步。任务按 WorkItem 归组，支持预算预览、保存接续包和排队执行受信任的隔离验证；接收确认、Agent 声明与验证证据分别展示。
+中文侧栏覆盖项目、任务、审阅、GitHub、操作队列、用量与集成。用量页保留未知费用和指标；集成页按已关联工作区生成三类客户端配置预览，并展示指引健康状态。筛选可随页面刷新恢复，窄屏支持折叠导航。
 安装 wheel 已内置前端资源，日常使用无需 Node；在项目页粘贴 GitHub URL 或本地路径，审阅计划后可关联已有目录、克隆到新目录或仅关注远程项目；导入不覆盖已有代码，也不授予维护权限。
 详见[本地工作台](docs/local-workbench.zh-CN.md)与[Agent 接续指南](docs/coding-agent-assistance.zh-CN.md)。
 

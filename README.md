@@ -3,8 +3,8 @@
 GitPort is an independent, local-first AI coding and GitHub maintenance workbench,
 derived from [RepoSteward](https://github.com/tiammomo/RepoSteward) at commit
 `3b676d632fdc6a967bc64c217f0ea370c58a9ce5`. The original MIT license and copyright
-are preserved. Version 0.1.0 is under development; track migration and verification
-in [the parity report](docs/migration/FEATURE_PARITY.md).
+are preserved. The v0.1.0 scope and verification are tracked in
+[the parity report](docs/migration/FEATURE_PARITY.md) and [acceptance report](docs/migration/ACCEPTANCE.md).
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -30,13 +30,23 @@ stores project facts, decisions, verification evidence and maintenance rules out
 GitPort runs locally. Its CLI, MCP server, Codex plugin and local workbench share
 application services and persistent state.
 
+![GitPort workbench](docs/screenshots/overview-desktop.png)
+
+The screenshot uses a disposable regression workspace. See the
+[screenshot gallery and evidence limits](docs/screenshots/README.md).
+
+The Chinese workbench includes responsive navigation, project and task filters,
+usage and cost views, and workspace-scoped integration previews for three clients.
+Usage keeps missing metrics and prices explicit. Configuration previews do not
+claim that a coding client has connected or executed a task.
+
 ## Quick start
 
 Build from source with **Python 3.12+, uv, Git, Node 22.12+ and npm**, then try a code guide on an existing local repository.
 You can do this before configuring a GitHub identity, Docker or an agent.
 
 ```bash
-git clone https://github.com/betterkite/GitPort.git
+git clone ssh://git@github.com/betterkite/GitPort.git
 cd GitPort
 uv sync --locked --python 3.12
 

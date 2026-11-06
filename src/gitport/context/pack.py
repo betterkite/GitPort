@@ -704,6 +704,52 @@ def _bounded_checkpoint_evidence(
     return (*retained, manifest)
 
 
+def append_checkpoint_evidence(
+    previous: dict[str, Any], entry: dict[str, Any]
+) -> tuple[dict[str, Any], ...]:
+    """Append a lifecycle fact, linking overflow to the immutable checkpoint ledger.
+
+    A prior run-details manifest must not be expanded from a newer run snapshot.
+    Hash the complete prior checkpoint instead: its existing manifests and omitted
+    facts remain recoverable without pretending this bounded view is complete.
+    """
+    evidence = tuple(previous.get("evidence", ()))
+    if len(evidence) < 128:
+        return (*evidence, entry)
+
+    def priority(value: dict[str, Any]) -> int:
+        if value["kind"] == "commit":
+            return 0
+        if value["kind"] == "pull_request":
+            return 1
+        if value["status"] == "failed":
+            return 2
+        if value["kind"] == "verification":
+            return 3
+        return 4
+
+    retained = sorted(evidence, key=priority)[:126]
+    digest = _digest(previous)
+    manifest = {
+        "kind": "checkpoint_evidence_manifest",
+        "locator": f"run:{previous['run_id']}:checkpoints:sha256:{digest}",
+        "status": "failed"
+        if any(value["status"] == "failed" for value in evidence)
+        else "summarized",
+        "digest": digest,
+        "summary": _canonical_json(
+            {
+                "source_items": len(evidence),
+                "retained_source_items": len(retained),
+                "omitted_source_items": len(evidence) - len(retained),
+                "digest_scope": "complete previous checkpoint, canonical JSON",
+                "source": "append-only checkpoints ledger; includes prior manifests",
+            }
+        ),
+    }
+    return (*retained, entry, manifest)
+
+
 def ready_checkpoint(
     context: ContextPack,
     *,
@@ -817,9 +863,8 @@ def review_checkpoint(
 
     completed = tuple(previous.get("completed", ()))
     completed = (*completed[-127:], f"Recorded {event_count} new GitHub PR events.")
-    evidence = tuple(previous.get("evidence", ()))
-    evidence = (
-        *evidence[-127:],
+    evidence = append_checkpoint_evidence(
+        previous,
         {
             "kind": "github_pr_activity",
             "locator": pull_request_url,

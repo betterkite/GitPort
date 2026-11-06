@@ -8,10 +8,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from gitport.context.pack import (
+    append_checkpoint_evidence,
     build_context_pack,
     failed_checkpoint,
     portable_bundle,
     ready_checkpoint,
+    review_checkpoint,
     running_checkpoint,
 )
 from gitport.core.config import RepositoryPolicy
@@ -32,7 +34,9 @@ from gitport.core.protocol import (
     validate_context_bundle,
     validate_context_pack,
 )
+from gitport.github.client import PullRequest
 from gitport.storage.store import Store
+from gitport.workflows.pipeline import Pipeline
 
 
 def _candidate() -> Candidate:
@@ -352,6 +356,7 @@ class CheckpointBoundTests(unittest.TestCase):
 
     def test_large_checkpoint_persists_with_full_run_details(self):
         store = Store(self.root / "state.sqlite3")
+        store.upsert_candidate(_candidate())
         work = store.ensure_work_item(
             "owner/repo",
             kind="github_issue",
@@ -404,6 +409,87 @@ class CheckpointBoundTests(unittest.TestCase):
             )
         self.assertEqual(len(saved["evidence"]), 128)
         self.assertEqual(details["changed_files"], list(paths))
+
+        # Reproduce the actual post-publication failure against the real ledger.
+        pipeline = Pipeline.__new__(Pipeline)
+        pipeline.store = store
+        pull = PullRequest(3, "https://github.com/owner/repo/pull/3", "open", True)
+        arguments = {
+            "run": {"id": run},
+            "details": {"commit_sha": "b" * 40, "branch": "change"},
+            "policy": RepositoryPolicy(name="owner/repo"),
+            "issue_number": 7,
+            "pull_request": pull,
+            "destination": "owner/repo",
+            "public_write": True,
+            "idempotent": False,
+            "attempt_id": "attempt",
+        }
+        first = pipeline._finalize_submission(**arguments)
+        self.assertNotIn("warning", first)
+        current = store.context_bundle(run)
+        self.assertEqual(current["work_item"]["status"], "submitted")
+        checkpoint = current["checkpoint"]
+        validate_checkpoint(checkpoint)
+        self.assertEqual(len(checkpoint["evidence"]), 128)
+        self.assertTrue(any(e["locator"] == pull.url for e in checkpoint["evidence"]))
+        self.assertEqual(
+            checkpoint["evidence"][-1]["digest"],
+            hashlib.sha256(
+                json.dumps(
+                    saved, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode()
+            ).hexdigest(),
+        )
+        with store._connection() as db:
+            before = db.execute("SELECT count(*) FROM checkpoints").fetchone()[0]
+        repeated = pipeline._finalize_submission(
+            **{**arguments, "public_write": False, "idempotent": True}
+        )
+        self.assertNotIn("warning", repeated)
+        with store._connection() as db:
+            self.assertEqual(
+                db.execute("SELECT count(*) FROM checkpoints").fetchone()[0], before
+            )
+
+    def test_appending_to_full_checkpoint_preserves_failures_and_history(self):
+        failed = tuple(CommandResult(str(n), 1, "", 1.0) for n in range(150))
+        previous = self.ready(tuple(f"file-{n}.py" for n in range(130)), failed)
+        previous["completed"] = tuple(str(n) for n in range(128))
+        entry = {
+            "kind": "pull_request",
+            "locator": "https://github.com/owner/repo/pull/3",
+            "status": "open",
+            "digest": "b" * 40,
+            "summary": "published",
+        }
+        evidence = append_checkpoint_evidence(previous, entry)
+        self.assertIn(entry, evidence)
+        self.assertEqual(evidence[0]["kind"], "commit")
+        self.assertEqual(evidence[-1]["status"], "failed")
+        bundle = {
+            "work_item": {"id": self.pack.work_item_id},
+            "context_metadata": {"id": self.pack.id},
+            "harness_run": {"run_id": self.pack.provenance.run_id},
+            "checkpoint": {**previous, "evidence": evidence},
+        }
+        for n in range(3):
+            checkpoint = review_checkpoint(
+                bundle,
+                head_commit="b" * 40,
+                pull_request_url=entry["locator"],
+                batch_digest=str(n) * 64,
+                event_count=1,
+                through_sequence=n + 1,
+                next_action="review",
+            )
+            validate_checkpoint(checkpoint)
+            self.assertEqual(len(checkpoint["evidence"]), 128)
+            self.assertEqual(len(checkpoint["completed"]), 128)
+            self.assertIn(entry, checkpoint["evidence"])
+            self.assertEqual(checkpoint["evidence"][0]["kind"], "commit")
+            self.assertEqual(checkpoint["evidence"][-1]["status"], "failed")
+            bundle["checkpoint"] = checkpoint
 
 
 if __name__ == "__main__":

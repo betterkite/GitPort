@@ -14,12 +14,14 @@ from test_projects import repository
 
 from gitport.cli import main
 from gitport.integrations.mcp import ScopedBridge
+from gitport.integrations.mcp_config import client_config
 from gitport.projects.registry import ProjectError
 from gitport.storage.store import Store, StoreError
 from gitport.tasks.external import TaskConflict
 from gitport.web.overview import ProjectOverview
 from gitport.web.workbench import Workbench
 from gitport.workflows.lifecycle import build_lifecycle_trace
+from gitport.workflows.pipeline import Pipeline
 
 
 class WorkbenchTests(unittest.TestCase):
@@ -107,7 +109,67 @@ class WorkbenchTests(unittest.TestCase):
             self.app.task(self.project_id, self.task["run_id"])
             self.app.review(self.project_id, self.task["run_id"])
             self.app.settings()
+            self.app.usage(self.project_id)
+            self.app.external_usage(self.project_id)
+            self.app.integrations(self.project_id, self.binding_id)
         self.assertEqual(before, [p.read_bytes() for p in paths])
+
+    def test_usage_shares_cli_filters_unknowns_and_aggregation(self):
+        pipeline = Pipeline.__new__(Pipeline)
+        pipeline.config = self.config
+        pipeline.store = self.app._store()
+        result = self.app.usage(self.project_id, issue_number=7, group_by="model")
+        cli = pipeline.usage_report("owner/repo", issue_number=7, group_by="model")
+        self.assertEqual({k: result[k] for k in cli}, cli)
+        self.assertEqual(result["summary"]["runs"], 1)
+        self.assertEqual(result["summary"]["unknown_cost_runs"], 1)
+        self.assertIsNone(result["summary"]["metrics"]["input_tokens"]["value"])
+        self.assertEqual(
+            self.app.usage(self.project_id, issue_number=99)["summary"]["runs"], 0
+        )
+        for filters in (
+            {"since": "not-date"},
+            {"since": "2026-11-06", "until": "2026-11-05"},
+            {"until": "9999-12-31"},
+            {"issue_number": -1},
+        ):
+            with self.subTest(filters=filters), self.assertRaises(ValueError):
+                self.app.usage(self.project_id, **filters)
+        path = self.config.state_dir / "external-usage.sqlite3"
+        self.assertFalse(path.exists())
+        self.assertEqual(
+            self.app.external_usage(self.project_id)["summary"]["turns"], 0
+        )
+        self.assertFalse(path.exists())
+
+    def test_integration_preview_matches_cli_and_rejects_unbound_workspaces(self):
+        _root, linked = self.second()
+        for client in ("codex", "claude-code", "copilot-vscode"):
+            result = self.app.integrations(self.project_id, self.binding_id, client)
+            self.assertEqual(
+                result["mcp"]["fragment"],
+                client_config(self.config, self.repo, client=client)["fragment"],
+            )
+            self.assertFalse(result["writes_files"])
+            self.assertEqual(result["instructions"]["clients"], [])
+            self.assertEqual(result["mcp"]["actual_session_validation"], "not_run")
+        self.assertFalse((self.repo / ".agents/gitport-context.md").exists())
+        with self.assertRaises(KeyError):
+            self.app.integrations(self.project_id, linked["binding"]["id"])
+        self.app.registry.unlink(self.binding_id)
+        with self.assertRaises(KeyError):
+            self.app.integrations(self.project_id, self.binding_id)
+
+    def test_usage_and_integrations_require_enabled_project_policy(self):
+        policy = replace(self.config.repositories["owner/repo"], enabled=False)
+        app = Workbench(replace(self.config, repositories={"owner/repo": policy}))
+        for call in (
+            lambda: app.usage(self.project_id),
+            lambda: app.external_usage(self.project_id),
+            lambda: app.integrations(self.project_id, self.binding_id),
+        ):
+            with self.assertRaises(ProjectError):
+                call()
 
     def test_cross_project_run_binding_and_evidence_are_rejected(self):
         root, linked = self.second()

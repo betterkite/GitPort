@@ -22,6 +22,9 @@ export type ReadModels = {
   operation: Schemas["Operation"];
   import: Schemas["ImportView"];
   "scan-plan": Schemas["ScanPlan"];
+  usage: Schemas["Usage"];
+  "external-usage": Schemas["ExternalUsage"];
+  integrations: Schemas["Integrations"];
 };
 
 const storageKey = "gitport-local-session";

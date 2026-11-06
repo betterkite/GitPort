@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useRead } from "../api/client";
 import {
   Badge,
@@ -23,6 +23,15 @@ import { ProjectPicker } from "./projects";
 export function TasksPage({ review = false }: { review?: boolean }) {
   const { projectId = "", runId = "" } = useParams();
   const projects = useRead("projects");
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") || "";
+  const status = params.get("status") || "";
+  const update = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const project = projects.data?.projects.find((p) => p.id === projectId);
   const accessible = Boolean(project?.policy.task_access);
   const listing = useRead(
@@ -40,17 +49,32 @@ export function TasksPage({ review = false }: { review?: boolean }) {
     { project_id: projectId, run_id: runId },
     accessible && Boolean(runId) && review,
   );
+  const groups = (listing.data?.work_items || [])
+    .map((group) => ({
+      ...group,
+      attempts: group.attempts.filter(
+        (item) =>
+          `${group.title} ${group.issue_number} ${item.id}`
+            .toLowerCase()
+            .includes(search.trim().toLowerCase()) &&
+          (!status || item.status === status),
+      ),
+    }))
+    .filter((group) => group.attempts.length > 0);
   if (!projectId && projects.data?.projects.length)
     return (
       <Navigate
         replace
-        to={`/projects/${projects.data.projects[0].id}/tasks`}
+        to={`/projects/${(projects.data.projects.find((p) => p.policy.task_access) || projects.data.projects[0]).id}/${review ? "review" : "tasks"}`}
       />
     );
   return (
     <>
       <header className="page-heading">
-        <h1>{review ? "审阅依据" : "开发任务"}</h1>
+        <span className="eyebrow">
+          {review ? "EVIDENCE / 验证" : "TASKS / 任务"}
+        </span>
+        <h1>{review ? "验证与审阅" : "开发任务"}</h1>
         <p>
           {review
             ? "核对历史验证、当前适用性与交付轨迹。"
@@ -62,7 +86,7 @@ export function TasksPage({ review = false }: { review?: boolean }) {
         <ProjectPicker
           projects={projects.data.projects}
           value={projectId}
-          target="/tasks"
+          target={review ? "/review" : "/tasks"}
         />
       )}
       {!projects.data?.projects.length && !projects.isPending && (
@@ -78,22 +102,64 @@ export function TasksPage({ review = false }: { review?: boolean }) {
       {accessible && !runId && (
         <>
           <ReadState query={listing} />
+          <div className="toolbar">
+            <input
+              type="search"
+              aria-label="查找任务"
+              placeholder="查找标题、Issue 编号或尝试 ID…"
+              value={search}
+              onChange={(event) => update("q", event.target.value)}
+            />
+            <select
+              aria-label="按任务状态筛选"
+              value={status}
+              onChange={(event) => update("status", event.target.value)}
+            >
+              <option value="">全部状态</option>
+              {[
+                ...new Set(
+                  listing.data?.tasks.map((item) => item.status) || [],
+                ),
+              ]
+                .sort()
+                .map((value) => (
+                  <option key={value} value={value}>
+                    {statusName(value)}
+                  </option>
+                ))}
+            </select>
+          </div>
           <section className="panel">
-            <h2>开发任务与各次尝试</h2>
-            <p className="muted">按 WorkItem 归组；每次尝试保留自己的工作区、状态和验证记录。尝试失败不代表任务或线上 PR 失败。</p>
-            {listing.data?.work_items?.map((group) => (
+            <h2>{review ? "选择需要核对的任务" : "开发任务与各次尝试"}</h2>
+            <p className="muted">
+              按 WorkItem
+              归组；每次尝试保留自己的工作区、状态和验证记录。尝试失败不代表任务或线上
+              PR 失败。
+            </p>
+            {groups.map((group) => (
               <section key={group.id} className="card">
                 <h3>{group.title || `Issue #${group.issue_number}`}</h3>
-                {group.attempts.map(item => <article className="attention" key={item.id}>
-                  <div>
-                    <Link to={`/projects/${projectId}/tasks/${item.id}`}>
-                      {item.stage === "external" ? "外部 Agent" : "仓库维护"} · {item.id.slice(0, 8)}
+                {group.attempts.map((item) => (
+                  <article className="attention" key={item.id}>
+                    <div>
+                      <Link
+                        to={`/projects/${projectId}/tasks/${item.id}${review ? "/review" : ""}`}
+                      >
+                        {item.stage === "external" ? "外部 Agent" : "仓库维护"}{" "}
+                        · {item.id.slice(0, 8)}
+                      </Link>
+                      <small>
+                        {when(item.updated_at)}
+                        {item.binding_id &&
+                          ` · 工作区 ${item.binding_id.slice(0, 8)}`}
+                      </small>
+                    </div>
+                    <Badge value={item.status} />
+                    <Link to={`/projects/${projectId}/tasks/${item.id}/review`}>
+                      审阅依据
                     </Link>
-                    <small>{when(item.updated_at)}{item.binding_id && ` · 工作区 ${item.binding_id.slice(0, 8)}`}</small>
-                  </div>
-                  <Badge value={item.status} />
-                  <Link to={`/projects/${projectId}/tasks/${item.id}/review`}>审阅依据</Link>
-                </article>)}
+                  </article>
+                ))}
               </section>
             ))}
             {listing.data && !listing.data.tasks.length && (
@@ -101,6 +167,13 @@ export function TasksPage({ review = false }: { review?: boolean }) {
                 从已审阅 Issue 开始一次任务后，上下文和检查点会出现在这里。
               </Empty>
             )}
+            {listing.data &&
+              listing.data.tasks.length > 0 &&
+              !groups.length && (
+                <Empty title="没有匹配的任务">
+                  <button onClick={() => setParams({})}>清除筛选</button>
+                </Empty>
+              )}
             {!!listing.data?.omitted && (
               <Notice>另有 {listing.data.omitted} 次尝试未展示。</Notice>
             )}
@@ -125,7 +198,12 @@ export function TasksPage({ review = false }: { review?: boolean }) {
             </Link>
           </div>
           <ReadState query={review ? evidence : task} />
-          {task.data && !review && <><ContextView result={task.data} /><TaskActions key={runId} projectId={projectId} runId={runId} /></>}
+          {task.data && !review && (
+            <>
+              <ContextView result={task.data} />
+              <TaskActions key={runId} projectId={projectId} runId={runId} />
+            </>
+          )}
           {evidence.data && review && <ReviewView result={evidence.data} />}
         </>
       )}

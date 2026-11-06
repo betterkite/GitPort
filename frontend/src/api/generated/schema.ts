@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/external-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External Usage */
+        get: operations["external_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/github": {
         parameters: {
             query?: never;
@@ -251,6 +268,23 @@ export interface paths {
         };
         /** Show */
         get: operations["projectImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Integrations */
+        get: operations["integrations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -446,6 +480,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace": {
         parameters: {
             query?: never;
@@ -467,6 +518,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** A2ACapabilities */
+        A2ACapabilities: {
+            /** Client Health */
+            client_health: string;
+            /** Dependency Available */
+            dependency_available: boolean;
+            /** Push Notifications */
+            push_notifications: boolean;
+            /** Skills */
+            skills: string[];
+            /** Streaming */
+            streaming: boolean;
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
         /** Attention */
         Attention: {
             /** Id */
@@ -537,6 +603,58 @@ export interface components {
             expected_revision: string;
             /** Operation Id */
             operation_id: string;
+        };
+        /** ExternalCost */
+        ExternalCost: {
+            /** By Currency */
+            by_currency: {
+                [key: string]: string;
+            };
+            /** Unknown Turns */
+            unknown_turns: number;
+        };
+        /** ExternalMetric */
+        ExternalMetric: {
+            /** Known Turns */
+            known_turns: number;
+            /** Unknown Turns */
+            unknown_turns: number;
+            /** Value */
+            value: number | null;
+        };
+        /** ExternalSummary */
+        ExternalSummary: {
+            cost_estimate: components["schemas"]["ExternalCost"];
+            /** Last Collected At */
+            last_collected_at: string | null;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["ExternalMetric"];
+            };
+            /** Turns */
+            turns: number;
+            /** Work Items */
+            work_items: number;
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** ExternalUsage */
+        ExternalUsage: {
+            /**
+             * Public Write
+             * @constant
+             */
+            public_write: false;
+            /**
+             * Raw Prompts Stored
+             * @constant
+             */
+            raw_prompts_stored: false;
+            /** Scope */
+            scope: string;
+            summary: components["schemas"]["ExternalSummary"];
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
         };
         /** GitHubItem */
         GitHubItem: {
@@ -743,7 +861,67 @@ export interface components {
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
+        /** IntegrationInstructions */
+        IntegrationInstructions: {
+            /** Clients */
+            clients: string[];
+            /** Health */
+            health: {
+                [key: string]: string;
+            };
+            /** Pending Plan */
+            pending_plan: string | null;
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** Integrations */
+        Integrations: {
+            a2a: components["schemas"]["A2ACapabilities"];
+            /** Binding Id */
+            binding_id: string;
+            /** Client */
+            client: string;
+            /** Command Shell */
+            command_shell: string;
+            /** Commands */
+            commands: {
+                [key: string]: string;
+            };
+            instructions: components["schemas"]["IntegrationInstructions"];
+            mcp: components["schemas"]["MCPPreview"];
+            /** Project Id */
+            project_id: string;
+            /**
+             * Public Write
+             * @constant
+             */
+            public_write: false;
+            /** Workspace */
+            workspace: string;
+            /**
+             * Writes Files
+             * @constant
+             */
+            writes_files: false;
+        };
         JsonValue: unknown;
+        /** MCPPreview */
+        MCPPreview: {
+            /** Actual Session Validation */
+            actual_session_validation: string;
+            /** Dependency Available */
+            dependency_available: boolean;
+            /** Destination */
+            destination: string;
+            /** Format */
+            format: string;
+            /** Fragment */
+            fragment: string;
+            /** Tools */
+            tools: string[];
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
         /** Meta */
         Meta: {
             /**
@@ -1020,6 +1198,11 @@ export interface components {
             data: components["schemas"]["Code"];
             meta: components["schemas"]["Meta"];
         };
+        /** Response[ExternalUsage] */
+        Response_ExternalUsage_: {
+            data: components["schemas"]["ExternalUsage"];
+            meta: components["schemas"]["Meta"];
+        };
         /** Response[GitHubView] */
         Response_GitHubView_: {
             data: components["schemas"]["GitHubView"];
@@ -1043,6 +1226,11 @@ export interface components {
         /** Response[ImportView] */
         Response_ImportView_: {
             data: components["schemas"]["ImportView"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Response[Integrations] */
+        Response_Integrations_: {
+            data: components["schemas"]["Integrations"];
             meta: components["schemas"]["Meta"];
         };
         /** Response[OperationList] */
@@ -1098,6 +1286,11 @@ export interface components {
         /** Response[Tasks] */
         Response_Tasks_: {
             data: components["schemas"]["Tasks"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** Response[Usage] */
+        Response_Usage_: {
+            data: components["schemas"]["Usage"];
             meta: components["schemas"]["Meta"];
         };
         /** Response[Workspace] */
@@ -1350,6 +1543,86 @@ export interface components {
              * @default []
              */
             work_items: components["schemas"]["WorkItemView"][];
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** Usage */
+        Usage: {
+            /** Filters */
+            filters: {
+                [key: string]: string | number | null;
+            };
+            /** Group By */
+            group_by: string;
+            /** Groups */
+            groups: components["schemas"]["UsageGroup"][];
+            /** Omitted Groups */
+            omitted_groups: number;
+            /**
+             * Public Write
+             * @constant
+             */
+            public_write: false;
+            /**
+             * Raw Prompts Stored
+             * @constant
+             */
+            raw_prompts_stored: false;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "missing";
+            summary: components["schemas"]["UsageSummary"];
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** UsageCost */
+        UsageCost: {
+            /** Known Runs */
+            known_runs: number;
+            /** Value */
+            value: string;
+        };
+        /** UsageGroup */
+        UsageGroup: {
+            /** Key */
+            key: string;
+            summary: components["schemas"]["UsageSummary"];
+        } & {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** UsageMetric */
+        UsageMetric: {
+            /** Known Runs */
+            known_runs: number;
+            /** Unknown Runs */
+            unknown_runs: number;
+            /** Value */
+            value: number | null;
+        };
+        /** UsageSummary */
+        UsageSummary: {
+            /** Costs */
+            costs: {
+                [key: string]: components["schemas"]["UsageCost"];
+            };
+            /** Ledger Runs */
+            ledger_runs: number;
+            /** Legacy Runs */
+            legacy_runs: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["UsageMetric"];
+            };
+            /** Runs */
+            runs: number;
+            /** Unknown Cost Reasons */
+            unknown_cost_reasons: {
+                [key: string]: number;
+            };
+            /** Unknown Cost Runs */
+            unknown_cost_runs: number;
         } & {
             [key: string]: components["schemas"]["JsonValue"];
         };
@@ -1807,6 +2080,38 @@ export interface operations {
             };
         };
     };
+    external_usage: {
+        parameters: {
+            query: {
+                project_id: string;
+                issue_number?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Response_ExternalUsage_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     github: {
         parameters: {
             query: {
@@ -1924,6 +2229,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Response_ImportView_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    integrations: {
+        parameters: {
+            query: {
+                project_id: string;
+                binding_id: string;
+                client?: "codex" | "claude-code" | "copilot-vscode";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Response_Integrations_"];
                 };
             };
             /** @description Validation Error */
@@ -2228,6 +2566,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Response_Tasks_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage: {
+        parameters: {
+            query: {
+                project_id: string;
+                issue_number?: number;
+                pull_number?: number;
+                run_stage?: "" | "prepare" | "repair" | "adopt";
+                harness?: string;
+                model?: string;
+                since?: string;
+                until?: string;
+                group_by?: "none" | "work-item" | "issue" | "pull-request" | "stage" | "harness" | "model";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Response_Usage_"];
                 };
             };
             /** @description Validation Error */

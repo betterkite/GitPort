@@ -258,6 +258,7 @@ class ExternalUsage:
         issue: int = 0,
         group_by: str = "work-item",
         include_turns: bool = False,
+        max_turns: int | None = None,
     ) -> dict:
         if issue < 0 or group_by not in {"work-item", "model", "issue", "none"}:
             raise UsageSourceError("invalid external usage report filter")
@@ -268,6 +269,10 @@ class ExternalUsage:
                     "SELECT * FROM turns WHERE repository=? AND (?=0 OR issue_number=?) ORDER BY session_id,turn_id",
                     (repository.casefold(), issue, issue),
                 ):
+                    if max_turns is not None and len(rows) >= max_turns:
+                        raise UsageSourceError(
+                            "external usage query exceeded capacity; narrow its Issue filter"
+                        )
                     row = dict(stored)
                     row.update(json.loads(row.pop("payload")))
                     row["cost_estimate"] = self._cost(row)

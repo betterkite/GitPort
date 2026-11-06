@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ from gitport.context.budget import FAILED_CHECK_CONCLUSIONS, build_follow_up_con
 from gitport.context.pack import (
     CHECKPOINT_SCHEMA_VERSION,
     ContextPack,
+    append_checkpoint_evidence,
     build_context_pack,
     failed_checkpoint,
     portable_bundle,
@@ -113,10 +114,11 @@ from gitport.storage.workspace_storage import (
 from gitport.tasks.contract import TaskContract
 from gitport.tasks.intake import contribution_gate
 from gitport.telemetry.usage import (
-    build_usage_report,
     compact_usage_budget,
     compact_usage_metrics,
+    read_usage_report,
     session_resume_outcome,
+    usage_boundary,
 )
 from gitport.verification.verifier import DockerVerifier
 from gitport.web.inbox import build_maintainer_inbox
@@ -2937,17 +2939,7 @@ class Pipeline:
 
     @staticmethod
     def _usage_boundary(value: str, *, end: bool) -> str:
-        if not value:
-            return ""
-        try:
-            parsed = date.fromisoformat(value)
-        except ValueError as exc:
-            raise ValueError("usage dates must use YYYY-MM-DD") from exc
-        if parsed.isoformat() != value:
-            raise ValueError("usage dates must use YYYY-MM-DD")
-        if end:
-            parsed += timedelta(days=1)
-        return datetime.combine(parsed, datetime.min.time(), tzinfo=UTC).isoformat()
+        return usage_boundary(value, end=end)
 
     def usage_report(
         self,
@@ -2965,45 +2957,20 @@ class Pipeline:
     ) -> dict[str, Any]:
         """Aggregate prompt-free Harness usage over one repository lifecycle."""
         policy = self.policy(repository)
-        if issue_number < 0 or pull_number < 0:
-            raise ValueError("usage issue and pull filters must not be negative")
-        if run_stage and run_stage not in {"prepare", "repair", "adopt"}:
-            raise ValueError("usage stage must be prepare, repair, or adopt")
-        since_boundary = self._usage_boundary(since, end=False)
-        until_boundary = self._usage_boundary(until, end=True)
-        if since_boundary and until_boundary and since_boundary >= until_boundary:
-            raise ValueError("usage since date must not be after until date")
-        rows = self.store.harness_usage_rows(
+        return read_usage_report(
+            self.store,
             policy.name,
+            prices=self.config.observability.prices,
             issue_number=issue_number,
             pull_number=pull_number,
             run_stage=run_stage,
             harness=harness,
             model=model,
-            since=since_boundary,
-            until=until_boundary,
+            since=since,
+            until=until,
+            group_by=group_by,
+            include_runs=include_runs,
         )
-        filters = {
-            "repository": policy.name.casefold(),
-            "issue_number": issue_number or None,
-            "pull_number": pull_number or None,
-            "run_stage": run_stage or None,
-            "harness": harness or None,
-            "model": model or None,
-            "since": since or None,
-            "until": until or None,
-        }
-        return {
-            **build_usage_report(
-                rows,
-                prices=self.config.observability.prices,
-                filters=filters,
-                group_by=group_by,
-                include_runs=include_runs,
-                merge_outcomes=self.store.latest_merge_outcomes(policy.name),
-            ),
-            "public_write": False,
-        }
 
     def _verification_log_gc_inventory(
         self, *, repository: str, cutoff: str
@@ -5916,10 +5883,12 @@ class Pipeline:
                     for value in previous.get("evidence", ())
                 )
                 if not already_submitted:
-                    completed = tuple(previous.get("completed", ())) + (
+                    completed = (
+                        *tuple(previous.get("completed", ()))[-127:],
                         "Published the reviewed commit as a pull request.",
                     )
-                    evidence = tuple(previous.get("evidence", ())) + (
+                    evidence = append_checkpoint_evidence(
+                        previous,
                         {
                             "kind": "pull_request",
                             "locator": pull_request.url,
@@ -5950,6 +5919,15 @@ class Pipeline:
                             "blockers": (),
                             "decisions": tuple(previous.get("decisions", ())),
                             "evidence": evidence,
+                            **{
+                                key: previous[key]
+                                for key in (
+                                    "implementation_notes",
+                                    "tests_observed",
+                                    "risks",
+                                )
+                                if key in previous
+                            },
                         },
                     )
                 self.store.update_work_item_status(

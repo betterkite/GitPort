@@ -217,3 +217,103 @@ class Session(BaseModel):
     expires_in_seconds: int
     api_version: Literal["1"] = "1"
     frontend_digest: str
+
+
+class UsageMetric(BaseModel):
+    value: int | float | None
+    known_runs: int
+    unknown_runs: int
+
+
+class UsageCost(BaseModel):
+    value: str
+    known_runs: int
+
+
+class UsageSummary(Record):
+    runs: int
+    ledger_runs: int
+    legacy_runs: int
+    metrics: dict[str, UsageMetric]
+    costs: dict[str, UsageCost]
+    unknown_cost_runs: int
+    unknown_cost_reasons: dict[str, int]
+
+
+class UsageGroup(Record):
+    key: str
+    summary: UsageSummary
+
+
+class Usage(Record):
+    summary: UsageSummary
+    filters: dict[str, str | int | None]
+    group_by: str
+    groups: list[UsageGroup]
+    omitted_groups: int
+    status: Literal["available", "missing"]
+    raw_prompts_stored: Literal[False]
+    public_write: Literal[False]
+
+
+class ExternalMetric(BaseModel):
+    value: int | None
+    known_turns: int
+    unknown_turns: int
+
+
+class ExternalCost(BaseModel):
+    by_currency: dict[str, str]
+    unknown_turns: int
+
+
+class ExternalSummary(Record):
+    turns: int
+    work_items: int
+    metrics: dict[str, ExternalMetric]
+    cost_estimate: ExternalCost
+    last_collected_at: str | None
+
+
+class ExternalUsage(Record):
+    summary: ExternalSummary
+    scope: str
+    raw_prompts_stored: Literal[False]
+    public_write: Literal[False]
+
+
+class MCPPreview(Record):
+    fragment: str
+    format: str
+    destination: str
+    dependency_available: bool
+    tools: list[str]
+    actual_session_validation: str
+
+
+class IntegrationInstructions(Record):
+    clients: list[str]
+    health: dict[str, str]
+    pending_plan: str | None
+
+
+class A2ACapabilities(Record):
+    dependency_available: bool
+    skills: list[str]
+    streaming: bool
+    push_notifications: bool
+    client_health: str
+
+
+class Integrations(BaseModel):
+    project_id: str
+    binding_id: str
+    workspace: str
+    client: str
+    mcp: MCPPreview
+    instructions: IntegrationInstructions
+    a2a: A2ACapabilities
+    commands: dict[str, str]
+    command_shell: str
+    writes_files: Literal[False]
+    public_write: Literal[False]

@@ -16,6 +16,7 @@ export function SettingsPage() {
   return (
     <>
       <header className="page-heading">
+        <span className="eyebrow">SETTINGS / 设置</span>
         <h1>设置与诊断</h1>
         <p>核对安装、配置来源和本地台账。</p>
       </header>

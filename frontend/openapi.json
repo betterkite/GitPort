@@ -1,6 +1,45 @@
 {
   "components": {
     "schemas": {
+      "A2ACapabilities": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "client_health": {
+            "title": "Client Health",
+            "type": "string"
+          },
+          "dependency_available": {
+            "title": "Dependency Available",
+            "type": "boolean"
+          },
+          "push_notifications": {
+            "title": "Push Notifications",
+            "type": "boolean"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "streaming": {
+            "title": "Streaming",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dependency_available",
+          "skills",
+          "streaming",
+          "push_notifications",
+          "client_health"
+        ],
+        "title": "A2ACapabilities",
+        "type": "object"
+      },
       "Attention": {
         "additionalProperties": {
           "$ref": "#/components/schemas/JsonValue"
@@ -138,6 +177,134 @@
           "expected_revision"
         ],
         "title": "ControlRequest",
+        "type": "object"
+      },
+      "ExternalCost": {
+        "properties": {
+          "by_currency": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "By Currency",
+            "type": "object"
+          },
+          "unknown_turns": {
+            "title": "Unknown Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "by_currency",
+          "unknown_turns"
+        ],
+        "title": "ExternalCost",
+        "type": "object"
+      },
+      "ExternalMetric": {
+        "properties": {
+          "known_turns": {
+            "title": "Known Turns",
+            "type": "integer"
+          },
+          "unknown_turns": {
+            "title": "Unknown Turns",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "known_turns",
+          "unknown_turns"
+        ],
+        "title": "ExternalMetric",
+        "type": "object"
+      },
+      "ExternalSummary": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "cost_estimate": {
+            "$ref": "#/components/schemas/ExternalCost"
+          },
+          "last_collected_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Collected At"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExternalMetric"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          },
+          "work_items": {
+            "title": "Work Items",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turns",
+          "work_items",
+          "metrics",
+          "cost_estimate",
+          "last_collected_at"
+        ],
+        "title": "ExternalSummary",
+        "type": "object"
+      },
+      "ExternalUsage": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "public_write": {
+            "const": false,
+            "title": "Public Write",
+            "type": "boolean"
+          },
+          "raw_prompts_stored": {
+            "const": false,
+            "title": "Raw Prompts Stored",
+            "type": "boolean"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ExternalSummary"
+          }
+        },
+        "required": [
+          "summary",
+          "scope",
+          "raw_prompts_stored",
+          "public_write"
+        ],
+        "title": "ExternalUsage",
         "type": "object"
       },
       "GitHubItem": {
@@ -690,7 +857,155 @@
         "title": "ImportView",
         "type": "object"
       },
+      "IntegrationInstructions": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "clients": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Clients",
+            "type": "array"
+          },
+          "health": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Health",
+            "type": "object"
+          },
+          "pending_plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Plan"
+          }
+        },
+        "required": [
+          "clients",
+          "health",
+          "pending_plan"
+        ],
+        "title": "IntegrationInstructions",
+        "type": "object"
+      },
+      "Integrations": {
+        "properties": {
+          "a2a": {
+            "$ref": "#/components/schemas/A2ACapabilities"
+          },
+          "binding_id": {
+            "title": "Binding Id",
+            "type": "string"
+          },
+          "client": {
+            "title": "Client",
+            "type": "string"
+          },
+          "command_shell": {
+            "title": "Command Shell",
+            "type": "string"
+          },
+          "commands": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Commands",
+            "type": "object"
+          },
+          "instructions": {
+            "$ref": "#/components/schemas/IntegrationInstructions"
+          },
+          "mcp": {
+            "$ref": "#/components/schemas/MCPPreview"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "public_write": {
+            "const": false,
+            "title": "Public Write",
+            "type": "boolean"
+          },
+          "workspace": {
+            "title": "Workspace",
+            "type": "string"
+          },
+          "writes_files": {
+            "const": false,
+            "title": "Writes Files",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project_id",
+          "binding_id",
+          "workspace",
+          "client",
+          "mcp",
+          "instructions",
+          "a2a",
+          "commands",
+          "command_shell",
+          "writes_files",
+          "public_write"
+        ],
+        "title": "Integrations",
+        "type": "object"
+      },
       "JsonValue": {},
+      "MCPPreview": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "actual_session_validation": {
+            "title": "Actual Session Validation",
+            "type": "string"
+          },
+          "dependency_available": {
+            "title": "Dependency Available",
+            "type": "boolean"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "fragment": {
+            "title": "Fragment",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fragment",
+          "format",
+          "destination",
+          "dependency_available",
+          "tools",
+          "actual_session_validation"
+        ],
+        "title": "MCPPreview",
+        "type": "object"
+      },
       "Meta": {
         "properties": {
           "api_version": {
@@ -1285,6 +1600,22 @@
         "title": "Response[Code]",
         "type": "object"
       },
+      "Response_ExternalUsage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ExternalUsage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Response[ExternalUsage]",
+        "type": "object"
+      },
       "Response_GitHubView_": {
         "properties": {
           "data": {
@@ -1363,6 +1694,22 @@
           "meta"
         ],
         "title": "Response[ImportView]",
+        "type": "object"
+      },
+      "Response_Integrations_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Integrations"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Response[Integrations]",
         "type": "object"
       },
       "Response_OperationList_": {
@@ -1539,6 +1886,22 @@
           "meta"
         ],
         "title": "Response[Tasks]",
+        "type": "object"
+      },
+      "Response_Usage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Response[Usage]",
         "type": "object"
       },
       "Response_Workspace_": {
@@ -2165,6 +2528,204 @@
           "status"
         ],
         "title": "Tasks",
+        "type": "object"
+      },
+      "Usage": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "filters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Filters",
+            "type": "object"
+          },
+          "group_by": {
+            "title": "Group By",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/UsageGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "omitted_groups": {
+            "title": "Omitted Groups",
+            "type": "integer"
+          },
+          "public_write": {
+            "const": false,
+            "title": "Public Write",
+            "type": "boolean"
+          },
+          "raw_prompts_stored": {
+            "const": false,
+            "title": "Raw Prompts Stored",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/UsageSummary"
+          }
+        },
+        "required": [
+          "summary",
+          "filters",
+          "group_by",
+          "groups",
+          "omitted_groups",
+          "status",
+          "raw_prompts_stored",
+          "public_write"
+        ],
+        "title": "Usage",
+        "type": "object"
+      },
+      "UsageCost": {
+        "properties": {
+          "known_runs": {
+            "title": "Known Runs",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "known_runs"
+        ],
+        "title": "UsageCost",
+        "type": "object"
+      },
+      "UsageGroup": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/UsageSummary"
+          }
+        },
+        "required": [
+          "key",
+          "summary"
+        ],
+        "title": "UsageGroup",
+        "type": "object"
+      },
+      "UsageMetric": {
+        "properties": {
+          "known_runs": {
+            "title": "Known Runs",
+            "type": "integer"
+          },
+          "unknown_runs": {
+            "title": "Unknown Runs",
+            "type": "integer"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "known_runs",
+          "unknown_runs"
+        ],
+        "title": "UsageMetric",
+        "type": "object"
+      },
+      "UsageSummary": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/JsonValue"
+        },
+        "properties": {
+          "costs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/UsageCost"
+            },
+            "title": "Costs",
+            "type": "object"
+          },
+          "ledger_runs": {
+            "title": "Ledger Runs",
+            "type": "integer"
+          },
+          "legacy_runs": {
+            "title": "Legacy Runs",
+            "type": "integer"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/UsageMetric"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "unknown_cost_reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Unknown Cost Reasons",
+            "type": "object"
+          },
+          "unknown_cost_runs": {
+            "title": "Unknown Cost Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "runs",
+          "ledger_runs",
+          "legacy_runs",
+          "metrics",
+          "costs",
+          "unknown_cost_runs",
+          "unknown_cost_reasons"
+        ],
+        "title": "UsageSummary",
         "type": "object"
       },
       "ValidationError": {
@@ -2925,6 +3486,58 @@
         "summary": "Scan"
       }
     },
+    "/api/v1/external-usage": {
+      "get": {
+        "operationId": "external_usage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issue_number",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Issue Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response_ExternalUsage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "External Usage"
+      }
+    },
     "/api/v1/github": {
       "get": {
         "operationId": "github",
@@ -3151,6 +3764,71 @@
           }
         },
         "summary": "Show"
+      }
+    },
+    "/api/v1/integrations": {
+      "get": {
+        "operationId": "integrations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client",
+            "required": false,
+            "schema": {
+              "default": "codex",
+              "enum": [
+                "codex",
+                "claude-code",
+                "copilot-vscode"
+              ],
+              "title": "Client",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response_Integrations_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Integrations"
       }
     },
     "/api/v1/operation": {
@@ -3577,6 +4255,149 @@
           }
         },
         "summary": "Tasks"
+      }
+    },
+    "/api/v1/usage": {
+      "get": {
+        "operationId": "usage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issue_number",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Issue Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pull_number",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Pull Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_stage",
+            "required": false,
+            "schema": {
+              "default": "",
+              "enum": [
+                "",
+                "prepare",
+                "repair",
+                "adopt"
+              ],
+              "title": "Run Stage",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "harness",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Harness",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Model",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 10,
+              "title": "Since",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 10,
+              "title": "Until",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "pull-request",
+              "enum": [
+                "none",
+                "work-item",
+                "issue",
+                "pull-request",
+                "stage",
+                "harness",
+                "model"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response_Usage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Usage"
       }
     },
     "/api/v1/workspace": {

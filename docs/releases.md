@@ -1,6 +1,6 @@
 # Versions, releases and rollback / 版本、发布与回退
 
-GitPort has a **0.1.0 development baseline**, not an implied stable release.
+GitPort's initial version is **0.1.0**; publication is established by its GitHub Release.
 [CHANGELOG.md](../CHANGELOG.md) records user-visible changes. A source checkout,
 a wheel, an installed CLI, and an exported plugin are different deliverables.
 A passing check or merged PR does not publish a release.

@@ -1,0 +1,13 @@
+# Prepare dependencies online; execute browser acceptance separately without network.
+ARG VERIFIER_IMAGE=gitport-verify:ci
+FROM ${VERIFIER_IMAGE}
+USER root
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/gitport-browsers \
+    NODE_PATH=/opt/gitport-browser/node_modules
+RUN npm install --prefix /opt/gitport-browser --ignore-scripts --no-audit --no-fund playwright@1.64.1 \
+    && /opt/gitport-browser/node_modules/.bin/playwright install --with-deps chromium \
+    && apt-get install -y --no-install-recommends fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+USER gitport:gitport
+WORKDIR /tmp
+ENTRYPOINT ["/bin/sh", "-c", "cp -a /opt/gitport/. /workspace/ && cd /workspace && exec node scripts/browser_acceptance.cjs"]

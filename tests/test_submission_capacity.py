@@ -10,7 +10,12 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from test_protocol import _pack
+
+from gitport.context.pack import ready_checkpoint
 from gitport.core.config import RepositoryPolicy
+from gitport.core.models import AgentResult, VerificationResult
+from gitport.core.protocol import validate_checkpoint
 from gitport.github.client import GitHubError, PullRequest
 from gitport.storage.store import RunLease, StoreError
 from gitport.storage.workspace import WorkspaceError
@@ -597,6 +602,44 @@ class SubmissionCapacityTests(unittest.TestCase):
         self.assertEqual(pipeline.workspaces.push.call_count, push_calls)
         self.assertEqual(client.create_calls, 1)
         self.assertEqual(pipeline.store.status, "submitted")
+
+    def test_full_checkpoint_publication_and_replay_create_one_pull(self) -> None:
+        pipeline = self.pipeline()
+        client = _SubmissionGitHub()
+        context = _pack(Path.cwd())
+        previous = ready_checkpoint(
+            context,
+            head_commit=self.head,
+            result=AgentResult("prepared", "feat: example", "notes", ()),
+            verification=VerificationResult(True, ()),
+            changed_files=tuple(f"file-{n}.py" for n in range(127)),
+        )
+        previous["completed"] = tuple(str(n) for n in range(128))
+        bundle = {
+            "work_item": {"id": context.work_item_id},
+            "context_metadata": {"id": context.id},
+            "checkpoint": previous,
+        }
+        pipeline.store.context_bundle = Mock(return_value=bundle)
+
+        def save(**values):
+            validate_checkpoint(values["payload"])
+            bundle["checkpoint"] = values["payload"]
+
+        pipeline.store.save_checkpoint = Mock(side_effect=save)
+        pipeline.store.update_work_item_status = Mock()
+        first = self.submit(pipeline, client)
+        calls = pipeline.workspaces.push.call_count
+        second = self.submit(pipeline, client)
+        self.assertNotIn("warning", first)
+        self.assertNotIn("warning", second)
+        self.assertTrue(second["idempotent"])
+        self.assertFalse(second["public_write"])
+        self.assertEqual(client.create_calls, 1)
+        self.assertEqual(pipeline.workspaces.push.call_count, calls)
+        pipeline.store.save_checkpoint.assert_called_once()
+        self.assertEqual(bundle["checkpoint"]["implementation_notes"], "notes")
+        self.assertEqual(len(bundle["checkpoint"]["completed"]), 128)
 
     def test_uncertain_reopen_is_reconciled_before_updating_the_branch(self) -> None:
         pipeline = self.pipeline()

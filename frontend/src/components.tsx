@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Icon } from "./icons";
 
 const names: Record<string, string> = {
   current: "当前有效",
@@ -66,6 +67,9 @@ export function Empty({
 }) {
   return (
     <div className="empty">
+      <span className="empty-mark">
+        <Icon name="projects" size={23} />
+      </span>
       <strong>{title}</strong>
       <div>{children}</div>
     </div>
@@ -156,18 +160,22 @@ export function SafeLink({
 export function ReadState({
   query,
 }: {
-  query: { isPending: boolean; error: Error | null };
+  query: { isPending: boolean; error: Error | null; refetch?: () => unknown };
 }) {
   if (query.error)
     return (
       <div className="notice error" role="alert">
         {query.error.message}
+        {query.refetch && (
+          <button onClick={() => query.refetch?.()}>重新读取</button>
+        )}
       </div>
     );
   return query.isPending ? (
-    <p role="status" className="muted">
+    <div role="status" className="loading-state">
       正在读取本地数据…
-    </p>
+      <div className="loading-track" aria-hidden="true" />
+    </div>
   ) : null;
 }
 export function Pairs({ values }: { values: [string, unknown][] }) {

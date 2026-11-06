@@ -3,7 +3,7 @@
 GitPort release history. The upstream history is preserved separately in
 [UPSTREAM_CHANGELOG.md](docs/migration/UPSTREAM_CHANGELOG.md).
 
-## [Unreleased]
+## [0.1.0] - 2026-11-07
 
 ### Independent distribution
 
@@ -14,5 +14,27 @@ GitPort release history. The upstream history is preserved separately in
   review, verification and publication boundaries.
 - Track file, command, API and behavior coverage in the migration reports.
 
-Version 0.1.0 is a development target. A release is complete only after the final
-parity audit, verification, reviewed PRs, CI and GitHub publication succeed.
+### Chinese workbench
+
+- Add responsive sidebar navigation, project search and task filters with durable
+  URL state, direct review/GitHub entry points and keyboard navigation.
+- Add read-only usage views sharing CLI aggregation and pricing, with explicit
+  missing metrics/costs and separate external-client turn summaries.
+- Add workspace-bound MCP configuration previews, instruction health and scoped
+  integration commands for Codex, Claude Code and Copilot / VS Code.
+- Exercise real HTTP, SQLite, scans, queues and handoffs in an offline browser
+  verifier; retain screenshots and machine-readable acceptance evidence in CI.
+
+### Recovery and distribution fixes
+
+- Keep submitted/review checkpoints within the inherited 128-evidence limit.
+  Preserve commit, PR and failure signals, link omitted evidence to the complete
+  immutable predecessor, and make publication replay repair local state without
+  creating another PR.
+- Include hidden verification artifacts in CI uploads and ship browser verification
+  scripts in the source distribution.
+- Complete SSH clone imports on macOS with exclusive atomic publication, preserving
+  the same no-overwrite and parent-identity checks used on Linux.
+
+This entry describes the version prepared for release. Publication is complete only
+after the reviewed version PR, required CI, signed tag and GitHub Release are verified.

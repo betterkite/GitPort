@@ -79,9 +79,21 @@ export function ImportPage() {
   return (
     <>
       <header className="page-heading">
+        <span className="eyebrow">IMPORT / 导入</span>
         <h1>导入项目</h1>
         <p>从 GitHub 链接或本地目录识别项目，选择关联方式后确认导入。</p>
       </header>
+      <ol className="import-steps" aria-label="导入进度">
+        <li className={!importId || !data?.inspection_id ? "active" : ""}>
+          <span>1</span>识别项目
+        </li>
+        <li className={data?.inspection_id && !complete ? "active" : ""}>
+          <span>2</span>核对导入计划
+        </li>
+        <li className={complete ? "active" : ""}>
+          <span>3</span>完成导入
+        </li>
+      </ol>
       <Link to="/projects">返回项目列表</Link>
       {!canManage && (
         <Notice>当前会话仅允许读取。请以管理模式重新打开本地工作台。</Notice>

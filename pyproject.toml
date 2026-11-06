@@ -73,6 +73,7 @@ include = [
   "/src",
   "/docker/Dockerfile.runner",
   "/docker/Dockerfile.verify",
+  "/docker/Dockerfile.browser",
   "/.dockerignore",
   "/.gitignore",
   "/.agents",

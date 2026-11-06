@@ -44,6 +44,15 @@ class WorkbenchASGITests(unittest.TestCase):
             "/api/v1/projects?path=/etc/passwd",
             "/api/v1/projects?x=1&x=2",
             "/api/v1/workspace?project_id=bad&binding_id=bad",
+            "/api/v1/usage?project_id=" + "a" * 32 + "&group_by=path",
+            "/api/v1/usage?project_id=" + "a" * 32 + "&issue_number=-1",
+            "/api/v1/usage?project_id=" + "a" * 32 + "&include_runs=true",
+            "/api/v1/integrations?project_id="
+            + "a" * 32
+            + "&binding_id="
+            + "b" * 32
+            + "&client=unknown",
+            "/api/v1/external-usage?project_id=" + "a" * 32 + "&path=/etc/passwd",
         ):
             with self.subTest(path=path):
                 self.assertEqual(
@@ -52,6 +61,9 @@ class WorkbenchASGITests(unittest.TestCase):
         self.service.projects.assert_not_called()
 
         self.service.workspace.assert_not_called()
+        self.service.usage.assert_not_called()
+        self.service.integrations.assert_not_called()
+        self.service.external_usage.assert_not_called()
 
     def test_authentication_precedes_query_validation(self):
         response = self.client.get(
@@ -87,7 +99,15 @@ class WorkbenchASGITests(unittest.TestCase):
         self.assertNotIn("private-invalid-object", response.text)
 
     def test_deep_link_and_missing_asset_have_distinct_results(self):
-        for route in ("/projects", "/projects/" + "a" * 32 + "?focus=cli", "/settings"):
+        for route in (
+            "/projects",
+            "/projects/" + "a" * 32 + "?focus=cli",
+            "/projects/" + "a" * 32 + "/review",
+            "/github",
+            "/usage",
+            "/integrations",
+            "/settings",
+        ):
             response = self.client.get(route)
             self.assertEqual(response.status_code, 200)
             self.assertIn('id="root"', response.text)
@@ -124,6 +144,9 @@ class WorkbenchResponseIntegrationTests(unittest.TestCase):
             "projects": {},
             "overview": {},
             "settings": {},
+            "usage": {"project_id": project},
+            "external-usage": {"project_id": project},
+            "integrations": {"project_id": project, "binding_id": binding},
             "workspace": {"project_id": project, "binding_id": binding},
             "code": {
                 "project_id": project,

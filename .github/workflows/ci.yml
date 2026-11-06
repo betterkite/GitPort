@@ -26,6 +26,9 @@ jobs:
       - name: Prepare credential-free verifier dependencies
         run: docker build --file docker/Dockerfile.verify --tag gitport-verify:ci .
 
+      - name: Prepare browser dependencies
+        run: docker build --file docker/Dockerfile.browser --tag gitport-browser:ci .
+
       - name: Verify offline as a non-root user
         id: verify
         run: |
@@ -39,11 +42,22 @@ jobs:
             --env GITPORT_VERIFY_SOURCE_REVISION="${{ github.sha }}" \
             --volume "$PWD/.artifacts:/artifacts:rw" gitport-verify:ci
 
+      - name: Verify browser workflows offline
+        id: browser
+        run: |
+          docker run --rm --network none --read-only \
+            --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
+            --cpus 2 --memory 6g --pids-limit 768 --shm-size 1g \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,size=2g \
+            --tmpfs /workspace:rw,exec,nosuid,nodev,size=2g,uid=1000,gid=1000 \
+            --volume "$PWD/.artifacts:/artifacts:rw" gitport-browser:ci
+
       - name: Archive verification and distribution evidence
         if: ${{ !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure') }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: gitport-verification-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .artifacts/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
