@@ -129,6 +129,10 @@ def main() -> int:
         print(f"{name}: {'passed' if code == 0 else 'FAILED'}", flush=True)
     unchanged = snapshot == source_digest(root)
     passed = unchanged and all(check["exit_code"] == 0 for check in results)
+    # The host uploader may use a different UID from this credential-free verifier.
+    benchmark = artifacts / "benchmark-report.json"
+    if benchmark.is_file():
+        benchmark.chmod(0o644)
     for path in (root / "dist").iterdir():
         if path.suffix in (".whl", ".gz"):
             shutil.copy2(path, artifacts / path.name)
